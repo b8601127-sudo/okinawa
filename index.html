@@ -1,0 +1,3875 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="旅遊手冊">
+  <title>旅遊手冊</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://unpkg.com/pmtiles@3.2.0/dist/pmtiles.js"></script>
+  <script src="https://unpkg.com/@protomaps/basemaps@5/dist/basemaps.js"></script>
+  <style>
+    /* =========================================
+       DESIGN TOKENS - Halekulani Okinawa Luxury
+       ========================================= */
+    :root {
+      --bg-sand: #F7F5F0;
+      --bg-sand-dark: #ECE8DF;
+      --card-white: #FFFFFF;
+      --ocean-deep: #0A3D62;
+      --lagoon: #1B9AAA;
+      --lagoon-light: #E3F6F8;
+      --gold: #C5A059;
+      --gold-light: #F9F3E6;
+      --d1-color: #D9534F;
+      --d2-color: #1B9AAA;
+      --d3-color: #6C5CE7;
+      --text-main: #1E293B;
+      --text-muted: #64748B;
+      --border-light: #E2E8F0;
+      --danger: #DC2626;
+      --danger-light: #FEE2E2;
+      --shadow-sm: 0 2px 8px rgba(10, 61, 98, 0.05);
+      --shadow-md: 0 8px 24px rgba(10, 61, 98, 0.09);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --nav-height: 66px;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-sand);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Hiragino Sans", "Microsoft JhengHei", sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-container {
+      max-width: 540px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding-bottom: calc(var(--nav-height) + var(--safe-bottom) + 28px);
+      position: relative;
+    }
+
+    .tab-page {
+      display: none;
+      padding: 16px 16px 24px;
+      animation: fadeIn 0.22s ease-out;
+    }
+    .tab-page.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h1, h2, h3, h4, p { margin: 0; }
+    .flex { display: flex; }
+    .flex-col { flex-direction: column; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .gap-1 { gap: 4px; }
+    .gap-2 { gap: 8px; }
+    .gap-3 { gap: 12px; }
+    .mt-2 { margin-top: 8px; }
+    .mt-3 { margin-top: 12px; }
+    .mt-4 { margin-top: 16px; }
+    .mb-2 { margin-bottom: 8px; }
+    .mb-3 { margin-bottom: 12px; }
+    .text-sm { font-size: 13.5px; }
+    .text-xs { font-size: 12px; }
+    .text-muted { color: var(--text-muted); }
+    .font-bold { font-weight: 700; }
+    .font-semibold { font-weight: 600; }
+
+    /* Cards */
+    .card {
+      background: var(--card-white);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid rgba(10, 61, 98, 0.07);
+      margin-bottom: 14px;
+    }
+
+    /* Hero Card */
+    .hero-card {
+      background: linear-gradient(135deg, var(--ocean-deep) 0%, #125882 55%, var(--lagoon) 100%);
+      color: #FFFFFF;
+      border-radius: 22px;
+      padding: 20px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-md);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      right: -25px;
+      top: -25px;
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      border: 1px solid rgba(197, 160, 89, 0.35);
+      background: rgba(255, 255, 255, 0.06);
+      pointer-events: none;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(197, 160, 89, 0.25);
+      border: 1px solid rgba(197, 160, 89, 0.55);
+      color: #FCE9C5;
+      padding: 3px 10px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      margin-bottom: 8px;
+    }
+    .hero-title {
+      font-size: 23px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12.5px;
+      opacity: 0.92;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    /* Accordions */
+    .accordion {
+      background: var(--card-white);
+      border-radius: var(--radius-md);
+      margin-bottom: 10px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid rgba(10, 61, 98, 0.07);
+      overflow: hidden;
+    }
+    .accordion-header {
+      width: 100%;
+      background: none;
+      border: none;
+      padding: 13px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ocean-deep);
+      cursor: pointer;
+      text-align: left;
+    }
+    .accordion-chevron {
+      transition: transform 0.2s ease;
+      color: var(--lagoon);
+      flex-shrink: 0;
+    }
+    .accordion.open .accordion-chevron { transform: rotate(180deg); }
+    .accordion-body {
+      display: none;
+      padding: 0 14px 14px;
+      font-size: 13.5px;
+      color: #334155;
+      border-top: 1px solid #F1F5F9;
+    }
+    .accordion.open .accordion-body {
+      display: block;
+      padding-top: 12px;
+    }
+
+    /* Checkboxes */
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px dashed #E2E8F0;
+      cursor: pointer;
+    }
+    .check-row:last-child { border-bottom: none; }
+    .check-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--lagoon);
+      margin-top: 1px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .check-row.checked .check-text {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    /* Segmented Controls */
+    .segmented-control {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--bg-sand-dark);
+      padding: 4px;
+      border-radius: 14px;
+      margin: 14px 0 12px;
+      gap: 4px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 9px 6px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .seg-btn.active {
+      background: var(--card-white);
+      color: var(--ocean-deep);
+      box-shadow: 0 2px 6px rgba(10, 61, 98, 0.1);
+    }
+
+    /* Day Summary Banner */
+    .day-banner {
+      background: var(--lagoon-light);
+      border-left: 4px solid var(--lagoon);
+      padding: 10px 14px;
+      border-radius: 0 12px 12px 0;
+      margin-bottom: 12px;
+      font-size: 13px;
+      color: var(--ocean-deep);
+      font-weight: 700;
+    }
+
+    /* Timeline Cards */
+    .timeline-card {
+      background: var(--card-white);
+      border-radius: var(--radius-lg);
+      padding: 14px 15px;
+      margin-bottom: 11px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid rgba(10, 61, 98, 0.06);
+      transition: opacity 0.2s ease;
+    }
+    .timeline-card.done {
+      opacity: 0.6;
+      background: #FAFAFA;
+    }
+    .timeline-card.done .tl-title {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+    .tl-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .tl-time {
+      display: inline-block;
+      background: var(--lagoon-light);
+      color: var(--ocean-deep);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 5px;
+    }
+    .tl-tag {
+      display: inline-block;
+      background: var(--gold-light);
+      color: #8A6B29;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-left: 6px;
+    }
+    .tl-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .tl-desc {
+      font-size: 13.5px;
+      color: #475569;
+      margin-top: 5px;
+    }
+    .tl-tip {
+      margin-top: 8px;
+      background: var(--bg-sand);
+      border-left: 3px solid var(--gold);
+      padding: 8px 10px;
+      border-radius: 0 8px 8px 0;
+      font-size: 12.5px;
+      color: #475569;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--lagoon); color: #FFFFFF; }
+    .btn-deep { background: var(--ocean-deep); color: #FFFFFF; }
+    .btn-gold { background: var(--gold); color: #FFFFFF; }
+    .btn-soft { background: var(--lagoon-light); color: var(--ocean-deep); }
+    .btn-outline { background: #FFFFFF; color: var(--ocean-deep); border: 1px solid #CBD5E1; }
+    .btn-danger { background: var(--danger-light); color: var(--danger); }
+    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 8px; }
+    .btn-block { width: 100%; padding: 12px 16px; font-size: 14.5px; border-radius: 12px; }
+
+    /* Pills */
+    .pill-row {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 12px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .pill-row::-webkit-scrollbar { display: none; }
+    .pill {
+      flex-shrink: 0;
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: 99px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pill.active {
+      background: var(--ocean-deep);
+      color: #FFFFFF;
+      border-color: var(--ocean-deep);
+    }
+
+    /* =========================================
+       DETAILED INTERACTIVE SVG MAP (TAB 2)
+       ========================================= */
+    .map-wrapper {
+      background: linear-gradient(180deg, #D5EEF7 0%, #BCE3F2 50%, #D5EEF7 100%);
+      border-radius: var(--radius-lg);
+      border: 1px solid #8CCBE0;
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      margin-bottom: 14px;
+      position: relative;
+    }
+    .map-viewport {
+      width: 100%;
+      height: 410px;
+      overflow: hidden;
+      position: relative;
+      touch-action: none;
+      cursor: grab;
+    }
+    .map-viewport:active { cursor: grabbing; }
+    .map-stage {
+      width: 100%;
+      height: 100%;
+      transform-origin: 0 0;
+      will-change: transform;
+      transition: transform 0.16s ease-out;
+    }
+    .map-stage.dragging { transition: none; }
+    .map-viewport.is-interacting .route-path {
+      animation-play-state: paused;
+    }
+    .map-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .map-controls {
+      position: absolute;
+      right: 10px;
+      top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 10;
+    }
+    .map-ctrl-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid rgba(10, 61, 98, 0.15);
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--ocean-deep);
+      font-size: 16px;
+      font-weight: 800;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .map-ctrl-btn:active { transform: scale(0.92); }
+    .map-legend-bar {
+      background: rgba(255, 255, 255, 0.9);
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ocean-deep);
+      border-top: 1px solid rgba(10, 61, 98, 0.08);
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 4px;
+    }
+    .map-pin {
+      cursor: pointer;
+      transition: transform 0.15s ease;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .map-pin:hover, .map-pin.selected {
+      transform: scale(1.3);
+    }
+    .route-path {
+      fill: none;
+      stroke-width: 2.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 6 5;
+      animation: dashFlow 18s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes dashFlow {
+      from { stroke-dashoffset: 220; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    .nav-loc-card {
+      background: var(--card-white);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow-sm);
+      border: 2px solid transparent;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .nav-loc-card.highlighted {
+      border-color: var(--lagoon);
+      background: var(--lagoon-light);
+    }
+    .day-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      color: #FFF;
+    }
+    .tag-d1 { background: var(--d1-color); }
+    .tag-d2 { background: var(--d2-color); }
+    .tag-d3 { background: var(--d3-color); }
+
+    /* Forms & Admin Panel (Tab 5) */
+    .form-group { margin-bottom: 12px; }
+    .form-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ocean-deep);
+      margin-bottom: 5px;
+    }
+    .form-input, .form-select, .form-textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      font-size: 14.5px;
+      color: var(--text-main);
+      font-family: inherit;
+      outline: none;
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      border-color: var(--lagoon);
+      box-shadow: 0 0 0 3px rgba(27, 154, 170, 0.14);
+    }
+    .form-textarea { min-height: 74px; resize: vertical; }
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* Sub-tabs */
+    .sub-tabs-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--bg-sand-dark);
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      gap: 3px;
+    }
+    .sub-tabs-5 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      background: var(--bg-sand-dark);
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      gap: 3px;
+    }
+    .sub-tab-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 2px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .sub-tab-btn.active {
+      background: #FFFFFF;
+      color: var(--ocean-deep);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.06);
+    }
+    .sub-panel { display: none; }
+    .sub-panel.active { display: block; }
+
+    /* Info Banner */
+    .info-banner {
+      background: var(--gold-light);
+      border: 1px solid rgba(197, 160, 89, 0.45);
+      color: #6E521B;
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+      font-size: 12.5px;
+      margin-bottom: 12px;
+    }
+
+    /* Order Builder (Tab 3) */
+    .qty-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-sand);
+      padding: 4px 8px;
+      border-radius: 99px;
+    }
+    .qty-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: #FFFFFF;
+      color: var(--ocean-deep);
+      font-size: 16px;
+      font-weight: 700;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .qty-val { min-width: 18px; text-align: center; font-weight: 700; font-size: 14px; }
+    .menu-item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #F1F5F9;
+    }
+    .menu-item-row:last-child { border-bottom: none; }
+
+    .phrase-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .phrase-card {
+      background: var(--card-white);
+      border: 1px solid #E2E8F0;
+      border-radius: var(--radius-md);
+      padding: 12px;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+    }
+    .order-bar {
+      position: sticky;
+      bottom: calc(var(--nav-height) + var(--safe-bottom) + 10px);
+      background: var(--ocean-deep);
+      color: #FFF;
+      padding: 12px 15px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 8px 24px rgba(10, 61, 98, 0.32);
+      margin-top: 14px;
+      z-index: 20;
+    }
+
+    /* Camera Preview & Dict */
+    .camera-box {
+      border: 2px dashed #94A3B8;
+      border-radius: var(--radius-md);
+      padding: 14px;
+      text-align: center;
+      background: #F8FAFC;
+      margin-bottom: 12px;
+    }
+    .camera-preview {
+      max-width: 100%;
+      max-height: 280px;
+      border-radius: 10px;
+      margin-top: 10px;
+      display: none;
+      object-fit: contain;
+    }
+    .dict-card {
+      background: #FFFFFF;
+      border-radius: 12px;
+      padding: 11px 13px;
+      margin-bottom: 8px;
+      border: 1px solid #E2E8F0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Fixed Bottom 5-Tab Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid rgba(10, 61, 98, 0.1);
+      padding: 7px 4px calc(7px + var(--safe-bottom));
+      display: flex;
+      justify-content: space-around;
+      z-index: 50;
+      max-width: 540px;
+      margin: 0 auto;
+    }
+    .nav-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      color: var(--text-muted);
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 3px 0;
+    }
+    .nav-btn.active { color: var(--ocean-deep); }
+    .nav-btn.active svg { color: var(--lagoon); }
+    .nav-btn svg { width: 22px; height: 22px; }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 25, 47, 0.72);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 100;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-card {
+      background: #FFFFFF;
+      width: 100%;
+      max-width: 460px;
+      max-height: 88vh;
+      overflow-y: auto;
+      border-radius: 24px;
+      padding: 22px 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+      text-align: center;
+    }
+    .jp-huge {
+      font-size: 25px;
+      font-weight: 800;
+      color: var(--ocean-deep);
+      line-height: 1.4;
+      margin: 10px 0;
+    }
+    .order-list-modal {
+      text-align: left;
+      background: var(--bg-sand);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin: 12px 0;
+    }
+    .order-list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px dashed #CBD5E1;
+      font-size: 17px;
+      font-weight: 700;
+      color: #0F172A;
+    }
+    .order-list-item:last-child { border-bottom: none; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: rgba(10, 61, 98, 0.94);
+      color: #FFF;
+      padding: 10px 18px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 200;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* GitHub Sync UI */
+    .token-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .token-input-wrap .form-input {
+      padding-right: 64px;
+    }
+    .token-toggle-btn {
+      position: absolute;
+      right: 8px;
+      border: none;
+      background: var(--bg-sand);
+      color: var(--ocean-deep);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .gh-status-box {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      background: var(--bg-sand);
+      color: var(--text-main);
+      border: 1px solid var(--border-light);
+      display: none;
+      word-break: break-word;
+    }
+    .gh-status-box.show { display: block; }
+    .gh-status-box.ok { background: #ECFDF5; border-color: #A7F3D0; color: #065F46; }
+    .gh-status-box.err { background: #FEF2F2; border-color: #FECACA; color: #991B1B; }
+    .gh-status-box.info { background: var(--lagoon-light); border-color: #A5E1E9; color: var(--ocean-deep); }
+    .gh-guide-details {
+      margin-top: 12px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 12.5px;
+      color: #475569;
+    }
+    .gh-guide-details summary {
+      font-weight: 700;
+      color: var(--ocean-deep);
+      cursor: pointer;
+      list-style: none;
+    }
+    .gh-guide-details summary::-webkit-details-marker { display: none; }
+    .gh-guide-details ol {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      line-height: 1.6;
+    }
+    /* ===== 繪本風覆蓋：紙白底・墨灰粗線・平塗 ===== */
+    :root{
+      --ink:#3E3A39; --paper:#FFFCF6;
+      --coral:#F2A497; --yellow:#F6D27A; --aqua:#A8D3E6; --green:#B9DAA5;
+      --bg-sand:#FFFCF6; --bg-sand-dark:#F6EFE0; --card-white:#FFFCF6;
+      --ocean-deep:#3E3A39; --lagoon:#A8D3E6; --lagoon-light:#E4F1F8;
+      --gold:#F6D27A; --gold-light:#FFF3D3;
+      --d1-color:#F2A497; --d2-color:#A8D3E6; --d3-color:#B9DAA5;
+      --text-main:#3E3A39; --text-muted:#857C77; --border-light:#E8DDCB;
+      --danger:#D8695B; --danger-light:#FBE1DC;
+      --shadow-sm:none; --shadow-md:none;
+      --radius-lg:24px; --radius-md:18px; --radius-sm:12px;
+    }
+    html,body{font-family:"Zen Maru Gothic",-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:var(--paper);}
+    button,input,select,textarea{font-family:inherit;}
+    .card,.accordion,.timeline-card,.hero-card,.phrase-card,.dict-card,.nav-loc-card,.info-banner,.modal-card,.map-wrapper,.gh-status-box{
+      background:var(--paper);border:3px solid var(--ink);border-radius:var(--radius-lg);box-shadow:none;}
+    .accordion{border-radius:var(--radius-md);}
+    .accordion-header{color:var(--ink);}
+    .accordion-chevron{color:var(--ink);}
+    .accordion-body{border-top:2px dashed var(--ink);color:var(--ink);}
+    .check-row{border-bottom:2px dashed var(--border-light);}
+    .check-row input[type=checkbox]{accent-color:var(--coral);}
+    .hero-card{padding:14px 16px 16px;background:var(--paper);color:var(--ink);}
+    .hero-card::after{display:none;}
+    .hero-art{display:block;width:100%;height:auto;margin:0 0 8px;border:2.5px solid var(--ink);border-radius:16px;background:var(--paper);}
+    .hero-badge{background:var(--yellow);border:2.5px solid var(--ink);color:var(--ink);}
+    .hero-title{font-weight:900;color:var(--ink);}
+    .hero-meta{border-top:2.5px dashed var(--ink);opacity:1;}
+    .segmented-control{background:var(--yellow);border:3px solid var(--ink);border-radius:20px;}
+    .seg-btn{border:3px solid transparent;border-radius:14px;color:var(--ink);}
+    .seg-btn.active{background:var(--paper);border-color:var(--ink);box-shadow:none;animation:pop .5s cubic-bezier(.34,1.56,.64,1);}
+    .day-banner{background:var(--aqua);border:3px solid var(--ink);border-left-width:3px;border-radius:var(--radius-md);color:var(--ink);}
+    .btn{border:3px solid var(--ink);box-shadow:none;border-radius:16px;}
+    .btn-primary{background:var(--coral);color:var(--ink);}
+    .btn-deep{background:var(--ink);color:var(--paper);}
+    .btn-gold{background:var(--yellow);color:var(--ink);}
+    .btn-soft{background:var(--aqua);color:var(--ink);}
+    .btn:active{transform:scale(.95);}
+    .form-input,.form-select,.form-textarea{border:3px solid var(--ink);border-radius:14px;background:var(--paper);color:var(--ink);}
+    .pill{border:2.5px solid var(--ink);color:var(--ink);}
+    .bottom-nav{background:var(--paper);backdrop-filter:none;-webkit-backdrop-filter:none;border-top:3px solid var(--ink);border-radius:24px 24px 0 0;}
+    .nav-btn{color:var(--text-muted);}
+    .nav-btn.active{color:var(--ink);}
+    .nav-btn.active svg{color:var(--ink);background:var(--yellow);border-radius:10px;padding:2px;box-sizing:content-box;}
+    .toast{border:3px solid var(--ink);background:var(--paper);color:var(--ink);}
+
+    /* ===== 動畫 ===== */
+    @keyframes pop{0%{transform:scale(.88) translateY(8px);opacity:.4}60%{transform:scale(1.05) translateY(-3px);opacity:1}100%{transform:none}}
+    #timeline-container.pop .timeline-card{animation:pop .55s cubic-bezier(.34,1.56,.64,1) both;}
+    #timeline-container.pop .timeline-card:nth-child(2){animation-delay:.05s}
+    #timeline-container.pop .timeline-card:nth-child(3){animation-delay:.1s}
+    #timeline-container.pop .timeline-card:nth-child(4){animation-delay:.15s}
+    #timeline-container.pop .timeline-card:nth-child(n+5){animation-delay:.2s}
+    @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+    @keyframes fly{from{transform:translateX(-6px)}to{transform:translateX(26px)}}
+    @keyframes drift{from{transform:translateX(0)}to{transform:translateX(-18px)}}
+    @keyframes wave{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(14deg)}}
+    @keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+    .hero-art .a{transform-box:fill-box;transform-origin:center;}
+    .hero-art .car{animation:bob 1.6s ease-in-out infinite;}
+    .hero-art .melon{transform-box:fill-box;transform-origin:50% 100%;animation:sway 2.4s ease-in-out infinite;}
+    .hero-art .arm{transform-box:fill-box;transform-origin:0% 100%;animation:wave 1.2s ease-in-out infinite;}
+    .hero-art .plane{animation:fly 6s ease-in-out infinite alternate;}
+    .hero-art .cloud{animation:drift 7s ease-in-out infinite alternate;}
+    @media (prefers-reduced-motion:reduce){
+      *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important;}
+    }
+    .boot-screen{position:fixed;inset:0;z-index:500;background:var(--paper);overflow:auto;padding:28px 16px;}
+    .boot-screen[hidden],#boot-form[hidden]{display:none;}
+    .boot-screen .card{max-width:420px;margin:0 auto;padding:18px;}
+    .hero-art:not([src]){display:none;}
+    /* 行李清單 / 底部 7 分頁 */
+    .nav-btn span{font-size:10.5px;}
+    .pack-bar{height:14px;border:3px solid var(--ink);border-radius:10px;background:var(--paper);overflow:hidden;margin-top:10px;}
+    #pack-bar-fill{height:100%;width:0;background:var(--green);border-right:3px solid var(--ink);transition:width .4s;}
+    .pack-actions{display:flex;gap:8px;margin-top:10px;}
+    .pack-actions .btn{flex:1;padding:8px 6px;font-size:13px;}
+    .pack-edit-row{display:flex;gap:6px;align-items:center;margin-bottom:6px;}
+    .pack-input{flex:1;min-width:0;padding:8px 10px;font-size:14px;}
+    .pack-del{border:3px solid var(--ink);background:var(--paper);border-radius:12px;padding:6px 9px;font-size:15px;line-height:1;}
+    .pack-add{padding:8px 14px;}
+    .sub-tabs-4{grid-template-columns:repeat(5,1fr);}
+    .sub-tabs-4 .sub-tab-btn{padding-left:2px;padding-right:2px;font-size:12px;}
+    .near-chips{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px;}
+    .near-chip{display:flex;align-items:center;gap:6px;padding:10px 12px;border:3px solid var(--ink);border-radius:16px;background:var(--yellow);color:var(--ink);font-weight:700;font-size:14px;text-decoration:none;}
+    .near-chip:nth-child(4n+2),.near-chip:nth-child(4n+3){background:var(--aqua);}
+    .near-chip span{font-size:18px;}
+    .near-svg{display:block;width:100%;height:auto;touch-action:none;background:var(--aqua);}
+    .near-ctrl{display:flex;gap:8px;}.near-ctrl .btn{flex:1;padding:8px 4px;font-size:14px;}
+    .me-pulse{transform-box:fill-box;transform-origin:center;animation:nearPulse 1.6s ease-out infinite;}
+    @keyframes nearPulse{0%{transform:scale(.5);opacity:.6}100%{transform:scale(1.6);opacity:0}}
+    button.near-chip{font-family:inherit;cursor:pointer;text-align:left;}
+    .near-chip.on{background:var(--coral)!important;}
+    .near-data{margin-top:12px;padding-top:10px;border-top:2.5px dashed var(--ink);}
+    .near-link{display:block;text-align:center;text-decoration:none;margin-top:8px;padding:8px;font-size:13px;}
+    .near-row{display:flex;gap:6px;align-items:stretch;margin-bottom:6px;}
+    .near-row-main{flex:1;min-width:0;text-align:left;border:3px solid var(--ink);border-radius:14px;background:var(--paper);padding:8px 10px;display:flex;flex-direction:column;gap:2px;font-family:inherit;color:var(--ink);}
+    .near-go{display:flex;align-items:center;padding:0 12px;border:3px solid var(--ink);border-radius:14px;background:var(--green);color:var(--ink);font-weight:700;font-size:13px;text-decoration:none;}
+    .lbl-detail{display:none;}
+    #map-stage.z-in .lbl-detail,.near-svg.z-in .lbl-detail{display:block;}
+    #map-stage.z-in .lbl-region,.near-svg.z-in .lbl-region{display:none;}
+    .tile-map{position:relative;width:100%;height:62vh;min-height:360px;max-height:560px;overflow:hidden;background:#cfe8f3;touch-action:none;user-select:none;-webkit-user-select:none;}
+    #tm-tiles,#tm-marks{position:absolute;inset:0;}
+    .tt{position:absolute;left:0;top:0;max-width:none;pointer-events:none;-webkit-user-drag:none;}
+    #tm-tiles,#mt-tiles{position:absolute;inset:0;z-index:0;overflow:hidden;}
+    #tm-marks,#mt-marks{position:absolute;inset:0;z-index:3;pointer-events:none;}
+    .tm-svg{z-index:2;}
+    .tm-attr{z-index:4;}
+    .tm-mark{position:absolute;left:0;top:0;pointer-events:none;will-change:transform;}
+    .tm-mark>*{position:absolute;transform:translate(-50%,-50%);}
+    .tm-pin{display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;border:2.5px solid var(--ink);font-weight:800;font-size:11px;color:var(--ink);background:var(--yellow);}
+    .tm-pin.poi{background:var(--coral);}
+    .tm-me{display:block;width:16px;height:16px;border-radius:50%;background:var(--coral);border:3px solid var(--ink);box-shadow:0 0 0 8px rgba(242,164,151,.35);}
+    .tm-attr{position:absolute;right:4px;bottom:3px;font-size:10px;background:rgba(255,252,246,.88);padding:1px 6px;border-radius:6px;}
+    .tm-attr a{color:var(--ink);}
+    .tm-msg{position:absolute;left:10px;right:10px;top:10px;padding:8px 10px;border:3px solid var(--ink);border-radius:14px;background:var(--paper);font-size:12px;display:none;z-index:5;}
+    .near-modes{display:flex;gap:8px;margin-bottom:8px;}.near-modes .btn{flex:1;padding:8px;}
+    .tdl-opt{display:flex;gap:8px;align-items:center;padding:6px 0;font-size:14px;}
+    #tdl-bar{height:100%;width:0;background:var(--aqua);border-right:3px solid var(--ink);transition:width .3s;}
+    .map-tile{height:66vh;min-height:380px;max-height:620px;}
+    .map-controls{z-index:12;}
+    .tm-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;}
+    .tm-mark.tap>*{pointer-events:auto;cursor:pointer;}
+    .tm-pin.big{width:30px;height:30px;font-size:13px;color:#fff;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);}
+    .tm-pin.sel{width:38px;height:38px;font-size:15px;box-shadow:0 0 0 4px rgba(62,58,57,.4);}
+    .prov{border:3px solid var(--ink);border-radius:999px;background:var(--paper);padding:6px 14px;font-weight:700;font-size:13px;white-space:nowrap;font-family:inherit;color:var(--ink);cursor:pointer;flex:0 0 auto;}
+    .prov.on{background:var(--green);}
+    .pill-sep{flex:0 0 2px;background:var(--ink);opacity:.25;align-self:stretch;margin:2px 4px;}
+    .nav-help{margin-top:10px;}.nav-help summary{cursor:pointer;font-weight:700;font-size:13px;}
+    .map-tile .maplibregl-canvas{outline:none;}
+    .map-tile .maplibregl-ctrl-attrib{font-size:10px;background:rgba(255,252,246,.85);}
+    #pm-bar{height:100%;width:0;background:var(--aqua);border-right:3px solid var(--ink);transition:width .25s;}
+  </style>
+</head>
+<body>
+<div id="boot-screen" class="boot-screen">
+  <div class="card">
+    <h2 style="font-size:19px;margin-bottom:8px;">☁️ 載入雲端內容</h2>
+    <p id="boot-msg" class="text-sm" style="margin-bottom:12px;">載入中…</p>
+    <div id="boot-form" hidden>
+      <div class="form-group"><label class="form-label">GitHub 帳號</label><input class="form-input" id="boot-owner" autocomplete="off"></div>
+      <div class="form-group"><label class="form-label">私人倉庫名稱</label><input class="form-input" id="boot-repo" autocomplete="off"></div>
+      <div class="form-group"><label class="form-label">檔案路徑</label><input class="form-input" id="boot-path" value="trip_data.json"></div>
+      <div class="form-group"><label class="form-label">分支</label><input class="form-input" id="boot-branch" value="main"></div>
+      <div class="form-group"><label class="form-label">Token（Contents 讀寫）</label><input type="password" class="form-input" id="boot-token" placeholder="github_pat_..." autocomplete="off"></div>
+      <button class="btn btn-primary btn-block" onclick="connectBoot()">連線並載入</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="app-container">
+
+  <!-- =========================================================
+       TAB 1: 行程 (TRIP)
+       ========================================================= -->
+  <section id="tab-trip" class="tab-page active">
+    <div class="hero-card">
+      <img class="hero-art" data-slot-src="meta.heroImage" data-slot-alt="meta.heroAlt" alt="" width="1280" height="549" decoding="async">
+      <div class="hero-badge" data-slot="meta.badge"></div>
+      <h1 class="hero-title" data-slot="meta.title"></h1>
+      <p style="opacity:0.9; font-size:13.5px; margin-top:3px;" id="hero-subtitle" data-slot="meta.subtitle"></p>
+      <div class="hero-meta">
+        <span data-slot="meta.chips.0"></span>
+        <span data-slot="meta.chips.1"></span>
+        <span data-slot="meta.chips.2"></span>
+        </div>
+    </div>
+
+    <!-- Flight Info Card -->
+    <div class="accordion" id="acc-flight">
+      <div class="accordion-header" onclick="toggleAccordion('acc-flight')">
+        <span>✈️ 航班資訊</span>
+        <svg class="accordion-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="accordion-body" id="flight-display"></div>
+    </div>
+
+    <!-- Car Rental Card -->
+    <div class="accordion" id="acc-car">
+      <div class="accordion-header" onclick="toggleAccordion('acc-car')">
+        <span>🚗 租車備忘</span>
+        <svg class="accordion-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="accordion-body" id="car-display"></div>
+    </div>
+
+    <!-- Hotel Card -->
+    <div class="accordion" id="acc-hotel">
+      <div class="accordion-header" onclick="toggleAccordion('acc-hotel')">
+        <span>🏨 住宿資訊</span>
+        <svg class="accordion-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="accordion-body" id="hotel-display"></div>
+    </div>
+
+    <!-- Day Switcher -->
+    <div class="segmented-control">
+      <button class="seg-btn active" onclick="switchDay(1)" id="btn-day-1" data-slot="meta.dayTabs.0"></button>
+      <button class="seg-btn" onclick="switchDay(2)" id="btn-day-2" data-slot="meta.dayTabs.1"></button>
+      <button class="seg-btn" onclick="switchDay(3)" id="btn-day-3" data-slot="meta.dayTabs.2"></button>
+    </div>
+
+    <div id="day-banner" class="day-banner"></div>
+
+    <div id="timeline-container"></div>
+  </section>
+
+  <!-- =========================================================
+       TAB 2: 詳細離線地圖與導航 (MAP)
+       ========================================================= -->
+  <section id="tab-todo" class="tab-page">
+    <div class="card">
+      <h2 style="font-size:20px;font-weight:900;">📋 行前待辦 <span id="pretrip-count" class="text-xs text-muted" style="margin-left:4px;"></span></h2>
+      <p class="text-xs text-muted" style="margin:4px 0 10px;">出發前要完成的事，勾選後會自動記住。新增或刪除請到「後台」。</p>
+      <div id="pretrip-list"></div>
+    </div>
+  </section>
+
+  <section id="tab-pack" class="tab-page">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><h2 style="font-size:20px;font-weight:900;">🧳 行李清單 <span id="pack-summary" class="text-xs text-muted" style="margin-left:4px;"></span></h2><button class="btn btn-soft" id="pack-edit-btn" onclick="togglePackEdit()" style="padding:6px 12px;font-size:13px;">✏️ 編輯</button></div>
+      <div class="pack-bar"><div id="pack-bar-fill"></div></div>
+      <p class="text-xs text-muted" style="margin-top:6px;">打勾代表已經放進行李。按「編輯」可以改名稱、新增或刪除項目與行李。</p>
+    </div>
+    <div id="pack-list"></div>
+  </section>
+
+  <section id="tab-map" class="tab-page">
+    <h2 style="font-size:19px; color:var(--ocean-deep); margin-bottom:10px;" data-slot="meta.mapTitle"></h2>
+
+    <!-- Day Filter Pills -->
+    <div class="pill-row" id="nav-filter-pills">
+      <button class="pill active" onclick="filterNavDay('all', this)">全行程點位</button>
+      <button class="pill" onclick="filterNavDay(1, this)" data-slot="meta.mapFilters.0"></button>
+      <button class="pill" onclick="filterNavDay(2, this)" data-slot="meta.mapFilters.1"></button>
+      <button class="pill" onclick="filterNavDay(3, this)" data-slot="meta.mapFilters.2"></button>
+      <span class="pill-sep"></span>
+      <button class="prov" data-prov="google" onclick="setNavProvider('google')">Google</button>
+      <button class="prov" data-prov="apple" onclick="setNavProvider('apple')">Apple</button>
+      <button class="prov" data-prov="organic" onclick="setNavProvider('organic')">Organic</button>
+    </div>
+
+    <div class="near-modes">
+      <button class="btn btn-gold" id="mm-tile" onclick="mapMode('tile')">🗺 詳細地圖</button>
+      <button class="btn btn-soft" id="mm-svg" onclick="mapMode('svg')">🧭 示意圖</button>
+    </div>
+
+    <!-- Detailed Interactive Map -->
+    <div class="map-wrapper">
+      <div class="map-controls">
+        <button class="map-ctrl-btn" onclick="zoomMap(0.3)" title="放大">＋</button>
+        <button class="map-ctrl-btn" onclick="zoomMap(-0.3)" title="縮小">－</button>
+        <button class="map-ctrl-btn" onclick="resetMapView()" title="重置視角" style="font-size:12px;">重置</button>
+      </div>
+
+      <div id="map-tile" class="tile-map map-tile">
+        <div id="mt-tiles"></div><svg id="mt-svg" class="tm-svg"></svg><div id="mt-marks"></div>
+        <div class="tm-attr"><a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a></div>
+        <div id="mt-msg" class="tm-msg"></div>
+      </div>
+      <div class="map-viewport" id="map-viewport" style="display:none;">
+        <div class="map-stage" id="map-stage">
+          <svg class="map-svg" viewBox="0 0 360 480" xmlns="http://www.w3.org/2000/svg" id="okinawa-svg">
+            <g id="map-base" data-slot-html="html.mapSvg"></g>
+
+            <!-- Dynamic Driving Routes Layer -->
+            <g id="map-routes-layer"></g>
+
+            <!-- Dynamic Pins Layer -->
+            <g id="map-pins-layer"></g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="map-legend-bar">
+        <span><i class="legend-dot" style="background:var(--d1-color);"></i>D1 路線</span>
+        <span><i class="legend-dot" style="background:var(--d2-color);"></i>D2 路線</span>
+        <span><i class="legend-dot" style="background:var(--d3-color);"></i>D3 路線</span>
+        <span style="color:#64748B;">(單指拖曳・雙指縮放・點擊圓點)</span>
+      </div>
+    </div>
+
+    <div class="card" id="map-offline-card">
+      <h3 class="font-bold mb-2" style="color:var(--ocean-deep);">📥 離線繁中地圖 & 真實道路</h3>
+      <div class="pack-actions" style="flex-wrap:wrap;">
+        <button class="btn btn-gold" id="pm-dl-btn" onclick="downloadOkinawaPmtiles()">🗺 下載離線繁中地圖</button>
+        <button class="btn btn-primary" id="route-recalc-btn" onclick="recalcRealRoutes()">🔄 重算真實道路</button>
+        <button class="btn btn-soft" onclick="exportGpx()">📍 匯出 GPX</button>
+      </div>
+      <div class="pack-bar" style="margin-top:8px;"><div id="pm-bar"></div></div>
+      <p class="text-xs text-muted" id="pm-status" style="margin-top:6px;">檢查離線繁中地圖狀態中…</p>
+      <p class="text-xs text-muted" style="margin-top:6px;">出發前連 Wi-Fi 按「下載離線繁中地圖」（約 15–25 MB，存於手機 IndexedDB）與「重算真實道路」，在沖繩斷網也能看繁中街道與真實開車路線；GPX 可匯入 Organic Maps。</p>
+      <details class="nav-help">
+        <summary>三個導航 App 的離線地圖怎麼下載？</summary>
+        <div class="text-xs" style="line-height:1.7;">
+          <p><b>Google 地圖</b>：開啟 App → 右上大頭貼 → 離線地圖 → 選擇自己的地圖 → 框選沖繩本島 → 下載。</p>
+          <p><b>Apple 地圖</b>（iOS 17 以上）：設定 → App → 地圖 → 離線地圖 → 下載新地圖 → 搜尋「沖繩」。</p>
+          <p><b>Organic Maps</b>：開啟 App → 「下載地圖」→ 日本（Japan）→ 沖縄（Okinawa）。按上方的 Organic 後，地點卡片會顯示 Organic 導航按鈕；在 App 裡按「路線」即可從目前位置導航。</p>
+          <p class="text-muted">各 App 的選單名稱會依版本不同，請在出發前先連 Wi-Fi 下載，並關閉網路實測一次。</p>
+        </div>
+      </details>
+    </div>
+    <p class="text-xs text-muted" style="margin:6px 2px 10px;">詳細地圖：支援繁體中文向量街道。按「重算真實道路」後，虛線會貼合沖繩實際開車路線；點擊圓點可看地點資訊並導航。</p>
+    <div class="info-banner" data-slot-html="meta.navTip"></div>
+
+    <div id="nav-locations-list"></div>
+  </section>
+
+  <!-- =========================================================
+       TAB 3: 日文點餐系統 (ORDER)
+       ========================================================= -->
+  <section id="tab-order" class="tab-page">
+    <h2 style="font-size:19px; color:var(--ocean-deep); margin-bottom:12px;">🍽️ 日文餐廳點餐系統</h2>
+
+    <div class="card">
+      <div class="flex items-center justify-between mb-3">
+        <span class="font-bold">👥 用餐人數</span>
+        <div class="qty-control">
+          <button class="qty-btn" onclick="changeParty(-1)">−</button>
+          <span class="qty-val" id="party-size-val">2</span>
+          <button class="qty-btn" onclick="changeParty(1)">+</button>
+        </div>
+      </div>
+      <div class="text-xs text-muted mb-2">點選用餐需求（自動加入日文點餐卡）：</div>
+      <div class="pill-row" id="dining-options-row" style="flex-wrap:wrap; overflow:visible; margin-bottom:0;"></div>
+    </div>
+
+    <div class="pill-row" id="order-cat-pills">
+      <button class="pill active" onclick="switchOrderCat('yakiniku', this)">🥩 琉球の牛 / 燒肉</button>
+      <button class="pill" onclick="switchOrderCat('okinawa', this)">🍜 沖繩在地小吃</button>
+      <button class="pill" onclick="switchOrderCat('bakery', this)">🥖 麵包 / 咖啡</button>
+    </div>
+
+    <div class="card" id="order-menu-list"></div>
+
+    <div class="order-bar">
+      <div>
+        <div class="text-xs" style="opacity:0.85;">已選 <strong id="cart-count">0</strong> 項餐點</div>
+        <div class="font-bold text-sm">開啟超大字體日文卡</div>
+      </div>
+      <div class="flex gap-2">
+        <button class="btn btn-sm" style="background:rgba(255,255,255,0.2); color:#FFF;" onclick="clearCart()">清空</button>
+        <button class="btn btn-sm" style="background:#FFF; color:var(--ocean-deep);" onclick="openOrderModal()">顯示給店員看</button>
+      </div>
+    </div>
+
+    <h3 class="mt-4 mb-3" style="font-size:16px; color:var(--ocean-deep);">💬 餐廳常用溝通（點擊放大＋發音）</h3>
+    <div class="phrase-grid" id="quick-phrases-grid"></div>
+  </section>
+
+  <!-- =========================================================
+       TAB 4: 翻譯與攻略 (GUIDE)
+       ========================================================= -->
+  <section id="tab-guide" class="tab-page">
+    <h2 style="font-size:19px; color:var(--ocean-deep); margin-bottom:12px;">📖 翻譯與沖繩攻略</h2>
+
+    <div class="sub-tabs-4">
+      <button class="sub-tab-btn active" onclick="switchGuideTab('menu', this)">菜單翻譯</button>
+      <button class="sub-tab-btn" onclick="switchGuideTab('souvenir', this)">伴手禮</button>
+      <button class="sub-tab-btn" onclick="switchGuideTab('backup', this)">雨備/冬季</button>
+      <button class="sub-tab-btn" onclick="switchGuideTab('spots', this)">全島攻略</button>
+      <button class="sub-tab-btn" onclick="switchGuideTab('near', this)">找附近</button>
+    </div>
+
+    <!-- Guide 1: Menu Translation -->
+    <div id="guide-menu" class="sub-panel active">
+      <div class="card">
+        <div class="font-bold mb-2" style="color:var(--ocean-deep);">📷 菜單拍照檢視器（純離線）</div>
+        <div class="camera-box">
+          <label class="btn btn-primary btn-sm" style="cursor:pointer;">
+            拍照或選取菜單照片
+            <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="previewMenuPhoto(event)">
+          </label>
+          <p class="text-xs text-muted mt-2">拍下菜單後可對照下方離線字典，不上傳任何資料</p>
+          <img id="menu-photo-preview" class="camera-preview" alt="菜單預覽">
+        </div>
+        <div class="info-banner" style="margin-bottom:0;">
+          <strong>🍎 iPhone 離線拍照翻譯：</strong>先於 iPhone「設定 ➔ 翻譯」下載日文與繁體中文，在餐廳直接開原生相機點右下角「原況文字」即可離線翻譯！
+        </div>
+      </div>
+
+      <h3 class="mb-2" style="font-size:15.5px; color:var(--ocean-deep);">🔍 離線沖繩菜單速查字典 (45+ 詞彙)</h3>
+      <input type="text" class="form-input mb-2" id="dict-search" placeholder="搜尋中文或日文（例：苦瓜、タン、和牛、泡盛...）" oninput="renderDict()">
+      <div class="pill-row" id="dict-cat-pills">
+        <button class="pill active" onclick="filterDictCat('all', this)">全部</button>
+        <button class="pill" onclick="filterDictCat('燒肉部位', this)">燒肉部位</button>
+        <button class="pill" onclick="filterDictCat('沖繩料理', this)">沖繩料理</button>
+        <button class="pill" onclick="filterDictCat('海鮮刺身', this)">海鮮刺身</button>
+        <button class="pill" onclick="filterDictCat('飲料酒類', this)">飲料酒類</button>
+        <button class="pill" onclick="filterDictCat('烹調方式', this)">烹調方式</button>
+      </div>
+      <div id="dict-list"></div>
+    </div>
+
+    <!-- Guide 2: Souvenirs -->
+    <div id="guide-souvenir" class="sub-panel">
+      <div class="card">
+        <div class="flex items-center justify-between mb-3">
+          <span class="font-bold" style="color:var(--ocean-deep);">🎁 必買伴手禮採買清單</span>
+          <span id="souvenir-count" class="text-xs font-bold" style="color:var(--lagoon);"></span>
+        </div>
+        <div id="souvenir-list"></div>
+      </div>
+    </div>
+
+    <!-- Guide 3: Rainy & Winter -->
+    <div id="guide-backup" class="sub-panel">
+      <div class="card">
+        <h3 class="font-bold mb-2" style="color:var(--ocean-deep);">❄️ 冬季限定活動</h3>
+        <div class="text-sm" style="display:grid; gap:8px;" data-slot-html="html.winter"></div>
+      </div>
+      <div class="card">
+        <h3 class="font-bold mb-2" style="color:var(--ocean-deep);">☔ 雨天備案 (12 選)</h3>
+        <div id="rainy-list" style="display:flex; flex-wrap:wrap; gap:7px;"></div>
+      </div>
+      <div class="card">
+        <h3 class="font-bold mb-2" style="color:var(--ocean-deep);">🍖 額外口袋美食名單</h3>
+        <div id="gourmet-list" class="text-sm" style="display:grid; gap:9px;"></div>
+      </div>
+    </div>
+
+    <!-- Guide 4: All Spots & Deep Guides -->
+    <div id="guide-near" class="sub-panel">
+      <div class="card">
+        <h3 class="font-bold mb-2" style="color:var(--ocean-deep);">📍 找我附近的</h3>
+        <button class="btn btn-primary" id="near-locate-btn" onclick="nearLocate()" style="width:100%;">📍 取得我的位置</button>
+        <p class="text-xs text-muted" id="near-status" style="margin-top:8px;">先按上面取得位置，再點下面的類別，會用 Google 地圖搜尋你附近的店家。不取得位置也能搜尋，地圖 App 會用你目前的位置。</p>
+        <div id="near-chips" class="near-chips"></div>
+        <div id="near-results" style="margin-top:12px;"></div>
+        <div class="near-data">
+          <div class="text-xs text-muted" id="near-data-status"></div>
+          <button class="btn btn-gold" id="near-dl-btn" onclick="nearDownload()" style="width:100%;margin-top:8px;">⬇ 下載離線資料（需連網）</button>
+        </div>
+      </div>
+      <div class="near-modes">
+        <button class="btn btn-gold" id="nm-tile" onclick="nearMode('tile')">🗺 詳細地圖</button>
+        <button class="btn btn-soft" id="nm-svg" onclick="nearMode('svg')">🧭 示意圖</button>
+      </div>
+      <div class="map-wrapper" style="margin-bottom:10px;">
+        <div id="tile-map" class="tile-map">
+          <div id="tm-tiles"></div><svg id="tm-svg" class="tm-svg"></svg><div id="tm-marks"></div>
+          <div class="tm-attr"><a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a></div>
+          <div id="tm-msg" class="tm-msg"></div>
+        </div>
+        <svg id="near-svg" class="near-svg" viewBox="0 0 360 480" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="沖繩離線地圖" style="display:none;">
+          <g id="near-base"></g><g id="near-pins"></g><g id="near-found"></g><g id="near-me"></g>
+        </svg>
+      </div>
+      <div class="near-ctrl">
+        <button class="btn btn-soft" onclick="nearZoom(0.7)" aria-label="放大">＋</button>
+        <button class="btn btn-soft" onclick="nearZoom(1/0.7)" aria-label="縮小">－</button>
+        <button class="btn btn-soft" onclick="nearReset()">全島</button>
+        <button class="btn btn-gold" onclick="nearCenterMe()">⌖ 我的位置</button>
+      </div>
+      <p class="text-xs text-muted" style="margin:6px 2px 10px;">這是示意地圖，你的位置標記是依行程地點換算的，會有一點誤差；可以雙指縮放、單指拖曳、點兩下放大。</p>
+      <div class="card" id="tile-dl-card">
+        <h3 class="font-bold mb-2" style="color:var(--ocean-deep);">🗺 離線詳細地圖</h3>
+        <p class="text-xs text-muted">使用國土地理院的「地理院タイル」，可以放大到街道、建築物。出發前連上 Wi-Fi 下載，到了沖繩沒網路也能看。瀏覽過的區域也會自動存起來。</p>
+        <label class="tdl-opt"><input type="checkbox" id="tdl-island" checked onchange="tileEstimate()"> 全島（縮放 8–15 級）</label>
+        <label class="tdl-opt"><input type="checkbox" id="tdl-spots" checked onchange="tileEstimate()"> 行程地點周邊（縮放 16–18 級，最細）</label>
+        <div class="text-xs text-muted" id="tdl-est"></div>
+        <div class="pack-bar"><div id="tdl-bar"></div></div>
+        <div class="text-xs" id="tdl-status" style="margin-top:6px;"></div>
+        <div class="pack-actions">
+          <button class="btn btn-gold" id="tdl-go" onclick="tileDownload()">⬇ 下載</button>
+          <button class="btn btn-soft" onclick="tileCancel()">停止</button>
+          <button class="btn btn-soft" id="tdl-clear" onclick="tileClear()">🗑 刪除</button>
+        </div>
+        <p class="text-xs text-muted" style="margin-top:8px;">地圖資料：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener" style="color:var(--ink);">國土地理院 地理院タイル</a>，僅供個人行程使用，請勿轉載或公開散布。</p>
+      </div>
+      <div class="card" id="near-nearest-card" style="display:none;">
+        <h3 class="font-bold mb-2" style="color:var(--ocean-deep);">離你最近的行程地點</h3>
+        <div id="near-nearest" class="text-sm" style="display:grid;gap:8px;"></div>
+      </div>
+    </div>
+
+    <div id="guide-spots" class="sub-panel">
+      <div class="card" style="background:var(--gold-light); border-color:rgba(197,160,89,0.4);">
+        <h3 class="font-bold mb-2" style="color:var(--ocean-deep);">✨ 本次核心秘境深度導覽</h3>
+        <div class="text-xs" style="color:#334155; display:grid; gap:8px;" data-slot-html="html.coreGuide"></div>
+      </div>
+
+      <input type="text" class="form-input mb-2" id="spots-search" placeholder="搜尋全島景點（例：城跡、海灘、市場...）" oninput="renderSpots()">
+      <div class="pill-row">
+        <button class="pill active" onclick="filterSpotRegion('all', this)">全島</button>
+        <button class="pill" onclick="filterSpotRegion('北部', this)">北部</button>
+        <button class="pill" onclick="filterSpotRegion('中部', this)">中部</button>
+        <button class="pill" onclick="filterSpotRegion('南部', this)">南部</button>
+        <button class="pill" onclick="filterSpotRegion('那霸市區', this)">那霸市區</button>
+      </div>
+      <div id="spots-list"></div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       TAB 5: 本地後台編輯 (ADMIN)
+       ========================================================= -->
+  <section id="tab-admin" class="tab-page">
+    <h2 style="font-size:19px; color:var(--ocean-deep); margin-bottom:10px;">⚙️ 本地後台編輯系統</h2>
+    <p class="text-xs text-muted mb-3">所有修改即時儲存在手機本地，無需網路，重新開啟網頁也不會遺失。</p>
+
+    <div class="sub-tabs-5" id="admin-sub-tabs">
+      <button class="sub-tab-btn active" onclick="switchAdminTab('pretrip', this)" id="adtab-pretrip">待辦</button>
+      <button class="sub-tab-btn" onclick="switchAdminTab('flight', this)" id="adtab-flight">機票</button>
+      <button class="sub-tab-btn" onclick="switchAdminTab('stay', this)" id="adtab-stay">租車住宿</button>
+      <button class="sub-tab-btn" onclick="switchAdminTab('itinerary', this)" id="adtab-itinerary">行程</button>
+      <button class="sub-tab-btn" onclick="switchAdminTab('backup', this)" id="adtab-backup">備份</button>
+    </div>
+
+    <!-- Admin 1: Pre-trip Checklist Manager -->
+    <div id="admin-pretrip" class="sub-panel active">
+      <div class="card">
+        <h3 class="font-bold mb-3" style="color:var(--ocean-deep);">➕ 新增行前待辦事項</h3>
+        <div class="flex gap-2">
+          <input type="text" class="form-input" id="new-pretrip-input" placeholder="輸入待辦項目（例：申請日文駕照譯本）">
+          <button class="btn btn-primary" style="flex-shrink:0;" onclick="addPretripItem()">新增</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3 class="font-bold mb-3" style="color:var(--ocean-deep);">📋 管理現有待辦清單</h3>
+        <div id="admin-pretrip-list"></div>
+      </div>
+    </div>
+
+    <!-- Admin 2: Flight Editor -->
+    <div id="admin-flight" class="sub-panel">
+      <div class="card">
+        <h3 class="font-bold mb-3" style="color:var(--ocean-deep);">🛫 去程航班編輯</h3>
+        <div class="form-row-2">
+          <div class="form-group"><label class="form-label">日期</label><input class="form-input" id="f-out-date"></div>
+          <div class="form-group"><label class="form-label">航班編號</label><input class="form-input" id="f-out-code"></div>
+        </div>
+        <div class="form-group"><label class="form-label">航線（出發 - 抵達）</label><input class="form-input" id="f-out-route"></div>
+        <div class="form-row-2">
+          <div class="form-group"><label class="form-label">起降時間</label><input class="form-input" id="f-out-time"></div>
+          <div class="form-group"><label class="form-label">飛行時間</label><input class="form-input" id="f-out-dur"></div>
+        </div>
+        <div class="form-group"><label class="form-label">備註（訂位代號、行李額度等）</label><input class="form-input" id="f-out-note" placeholder="例：訂位代號 ABC123 / 託運 23kg"></div>
+      </div>
+
+      <div class="card">
+        <h3 class="font-bold mb-3" style="color:var(--ocean-deep);">🛬 回程航班編輯</h3>
+        <div class="form-row-2">
+          <div class="form-group"><label class="form-label">日期</label><input class="form-input" id="f-in-date"></div>
+          <div class="form-group"><label class="form-label">航班編號</label><input class="form-input" id="f-in-code"></div>
+        </div>
+        <div class="form-group"><label class="form-label">航線（出發 - 抵達）</label><input class="form-input" id="f-in-route"></div>
+        <div class="form-row-2">
+          <div class="form-group"><label class="form-label">起降時間</label><input class="form-input" id="f-in-time"></div>
+          <div class="form-group"><label class="form-label">飛行時間</label><input class="form-input" id="f-in-dur"></div>
+        </div>
+        <div class="form-group"><label class="form-label">備註</label><input class="form-input" id="f-in-note" placeholder="例：起飛前 2.5 小時報到"></div>
+        <button class="btn btn-deep btn-block mt-2" onclick="saveFlightForm()">💾 儲存機票資訊</button>
+      </div>
+    </div>
+
+    <!-- Admin 3: Car & Hotel Editor -->
+    <div id="admin-stay" class="sub-panel">
+      <div class="card">
+        <h3 class="font-bold mb-3" style="color:var(--ocean-deep);">🚗 租車備忘編輯</h3>
+        <div class="form-group"><label class="form-label">租車公司</label><input class="form-input" id="c-company"></div>
+        <div class="form-row-2">
+          <div class="form-group"><label class="form-label">預約編號</label><input class="form-input" id="c-resno" placeholder="輸入預約單號"></div>
+          <div class="form-group"><label class="form-label">取車 / 還車時間</label><input class="form-input" id="c-times"></div>
+        </div>
+        <div class="form-group"><label class="form-label">機場接駁車資訊</label><input class="form-input" id="c-shuttle"></div>
+        <div class="form-group"><label class="form-label">注意事項與備註</label><textarea class="form-textarea" id="c-note"></textarea></div>
+        <button class="btn btn-primary btn-block" onclick="saveCarForm()">💾 儲存租車資訊</button>
+      </div>
+
+      <div class="card">
+        <h3 class="font-bold mb-3" style="color:var(--ocean-deep);">🏨 住宿資訊編輯</h3>
+        <div class="form-group"><label class="form-label">飯店名稱</label><input class="form-input" id="h-name"></div>
+        <div class="form-row-2">
+          <div class="form-group"><label class="form-label">房型</label><input class="form-input" id="h-room"></div>
+          <div class="form-group"><label class="form-label">費用說明</label><input class="form-input" id="h-price"></div>
+        </div>
+        <div class="form-group"><label class="form-label">早餐時段與備註</label><textarea class="form-textarea" id="h-breakfast"></textarea></div>
+        <button class="btn btn-deep btn-block" onclick="saveHotelForm()">💾 儲存住宿資訊</button>
+      </div>
+    </div>
+
+    <!-- Admin 4: Itinerary Editor -->
+    <div id="admin-itinerary" class="sub-panel">
+      <div class="segmented-control" style="margin-top:0;">
+        <button class="seg-btn active" onclick="switchAdminDay(1)" id="ad-day-1">D1 (2/6)</button>
+        <button class="seg-btn" onclick="switchAdminDay(2)" id="ad-day-2">D2 (2/7)</button>
+        <button class="seg-btn" onclick="switchAdminDay(3)" id="ad-day-3">D3 (2/8)</button>
+      </div>
+
+      <div class="card">
+        <h3 class="font-bold mb-3" style="color:var(--ocean-deep);" id="itin-form-heading">➕ 新增行程項目</h3>
+        <input type="hidden" id="it-edit-id">
+        <div class="form-row-2">
+          <div class="form-group"><label class="form-label">時間</label><input class="form-input" id="it-time" placeholder="例：14:30 - 15:30"></div>
+          <div class="form-group">
+            <label class="form-label">標籤（選填）</label>
+            <input class="form-input" id="it-tag" placeholder="例：已訂、必買、美食">
+          </div>
+        </div>
+        <div class="form-group"><label class="form-label">行程標題</label><input class="form-input" id="it-title" placeholder="輸入地點或活動名稱"></div>
+        <div class="form-group"><label class="form-label">詳細說明</label><textarea class="form-textarea" id="it-desc" placeholder="行程內容說明..."></textarea></div>
+        <div class="form-group"><label class="form-label">重要提醒 / 備註（選填）</label><input class="form-input" id="it-tip" placeholder="例：不接待12歲以下兒童"></div>
+        <div class="form-group"><label class="form-label">地圖座標（選填，直接貼 Google Maps 座標）</label><input class="form-input" id="it-coords" placeholder="例：26.5263, 127.9228"></div>
+        <div class="flex gap-2">
+          <button class="btn btn-primary" style="flex:1;" onclick="saveItineraryItem()" id="it-save-btn">➕ 新增至行程</button>
+          <button class="btn btn-outline" id="it-cancel-btn" style="display:none;" onclick="cancelEditItinerary()">取消</button>
+        </div>
+        <button class="btn btn-gold btn-block mt-3" onclick="recalcRealRoutes()">🔄 改完行程後，一鍵重算真實道路軌跡</button>
+      </div>
+
+      <div class="card">
+        <h3 class="font-bold mb-3" style="color:var(--ocean-deep);">📝 現有行程列表（點擊編輯或刪除）</h3>
+        <div id="admin-itinerary-list"></div>
+      </div>
+    </div>
+
+    <!-- Admin 5: Backup & Restore -->
+    <div id="admin-backup" class="sub-panel">
+      <!-- GitHub Private Repo One-Click Cloud Sync -->
+      <div class="card" style="border-color: rgba(27, 154, 170, 0.35);">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="font-bold" style="color:var(--ocean-deep);">☁️ GitHub Private Repo 一鍵雲端同步</h3>
+          <span class="text-xs font-bold" style="background:var(--lagoon-light); color:var(--ocean-deep); padding:2px 8px; border-radius:99px;">私密加密傳輸</span>
+        </div>
+        <p class="text-xs text-muted mb-3">將行程資料同步至你的 GitHub 私人倉庫，主網頁可安心公開，隱私資料完全獨立保存。</p>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label">GitHub 帳號 (Owner)</label>
+            <input type="text" class="form-input" id="gh-owner" placeholder="your-username" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label class="form-label">私人倉庫 (Private Repo)</label>
+            <input type="text" class="form-input" id="gh-repo" placeholder="okinawa-trip-data" autocomplete="off">
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label">檔案路徑 (File Path)</label>
+            <input type="text" class="form-input" id="gh-path" value="trip_data.json" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label class="form-label">分支名稱 (Branch)</label>
+            <input type="text" class="form-input" id="gh-branch" value="main" autocomplete="off">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Personal Access Token (Fine-grained PAT)</label>
+          <div class="token-input-wrap">
+            <input type="password" class="form-input" id="gh-token" placeholder="github_pat_..." autocomplete="off">
+            <button type="button" class="token-toggle-btn" id="gh-token-toggle" onclick="toggleGhTokenVisibility()">顯示</button>
+          </div>
+          <div class="text-xs text-muted mt-2">🔒 僅儲存在本機瀏覽器（獨立 key），絕不會寫入同步的 JSON 檔案。</div>
+        </div>
+
+        <div class="flex gap-2 mb-3">
+          <button class="btn btn-soft" style="flex:1;" onclick="saveGhConfig()">💾 儲存設定</button>
+          <button class="btn btn-danger btn-sm" onclick="clearGhToken()">🗑️ 清除本機 Token</button>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <button class="btn btn-primary btn-block" id="btn-gh-push" onclick="pushToGitHub()">☁️ 上傳至 GitHub (覆蓋雲端)</button>
+          <button class="btn btn-deep btn-block" id="btn-gh-pull" onclick="pullFromGitHub()">📥 從 GitHub 下載還原 (覆蓋本機)</button>
+        </div>
+
+        <div id="gh-sync-status" class="gh-status-box"></div>
+
+        <details class="gh-guide-details">
+          <summary>📖 如何取得 Fine-grained Token？（點擊展開）</summary>
+          <ol>
+            <li>登入 GitHub ➔ 點右上角頭像 ➔ <strong>Settings</strong>。</li>
+            <li>左側最下方點 <strong>Developer settings</strong> ➔ <strong>Personal access tokens</strong> ➔ <strong>Fine-grained tokens</strong>。</li>
+            <li>點 <strong>Generate new token</strong>，Repository access 選擇 <strong>Only select repositories</strong> 並只勾選你的私人倉庫（如 <code>okinawa-trip-data</code>）。</li>
+            <li>展開下方 <strong>Repository permissions</strong>，將 <strong>Contents</strong> 設為 <strong>Read and write</strong>，產生後複製貼上即可。</li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="card">
+        <h3 class="font-bold mb-2" style="color:var(--ocean-deep);">📤 匯出備份設定檔</h3>
+        <p class="text-xs text-muted mb-3">可將目前所有修改好的行程與待辦匯出為 JSON 文字或檔案，方便傳給同行旅伴同步！</p>
+        <div class="flex gap-2">
+          <button class="btn btn-primary" style="flex:1;" onclick="copyBackupJSON()">📋 複製 JSON</button>
+          <button class="btn btn-deep" style="flex:1;" onclick="downloadBackupJSON()">⬇️ 下載 .json</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="font-bold mb-2" style="color:var(--ocean-deep);">📥 匯入還原設定檔</h3>
+        <textarea class="form-textarea mb-2" id="import-json-input" placeholder="請貼上先前匯出的 JSON 設定檔內容..."></textarea>
+        <button class="btn btn-gold btn-block" onclick="importBackupJSON()">還原此設定檔</button>
+      </div>
+
+      <div class="card" style="border-color:#FECACA;">
+        <h3 class="font-bold mb-2" style="color:var(--danger);">⚠️ 恢復預設資料</h3>
+        <p class="text-xs text-muted mb-3">將會清除本機尚未上傳的修改，還原為最後一次同步的雲端內容。</p>
+        <button class="btn btn-danger btn-block" id="reset-default-btn" onclick="handleResetDefault()">還原為最後同步的雲端版本</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- =========================================================
+     FIXED BOTTOM 5-TAB NAVIGATION BAR
+     ========================================================= -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="switchTab('trip', this)" id="nav-btn-trip">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    <span>行程</span>
+  </button>
+  <button class="nav-btn" onclick="switchTab('todo', this)" id="nav-btn-todo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    <span>待辦</span>
+  </button>
+  <button class="nav-btn" onclick="switchTab('pack', this)" id="nav-btn-pack">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="7" width="16" height="14" rx="2"/><path d="M9 7V4h6v3"/><line x1="9" y1="11" x2="9" y2="17"/><line x1="15" y1="11" x2="15" y2="17"/></svg>
+    <span>行李</span>
+  </button>
+  <button class="nav-btn" onclick="switchTab('map', this)" id="nav-btn-map">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+    <span>地圖</span>
+  </button>
+  <button class="nav-btn" onclick="switchTab('order', this)" id="nav-btn-order">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+    <span>點餐</span>
+  </button>
+  <button class="nav-btn" onclick="switchTab('guide', this)" id="nav-btn-guide">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+    <span>攻略</span>
+  </button>
+  <button class="nav-btn" onclick="switchTab('admin', this)" id="nav-btn-admin">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    <span>後台</span>
+  </button>
+</nav>
+
+<!-- =========================================================
+     FULLSCREEN MODAL (ORDER CARD / PHRASE CARD)
+     ========================================================= -->
+<div class="modal-overlay" id="jp-modal" onclick="closeModalOnBg(event)">
+  <div class="modal-card">
+    <div id="modal-badge" class="text-xs font-bold" style="color:var(--lagoon); letter-spacing:1px;">JAPANESE ORDER CARD</div>
+    <div id="modal-jp-main" class="jp-huge"></div>
+    <div id="modal-zh-sub" class="text-sm text-muted"></div>
+    <div id="modal-body-extra"></div>
+    <div class="flex gap-2 mt-4">
+      <button class="btn btn-primary btn-block" onclick="speakCurrentModal()">🔊 日文朗讀發音</button>
+      <button class="btn btn-outline" style="padding:12px 16px; border-radius:12px;" onclick="closeModal()">關閉</button>
+    </div>
+  </div>
+</div>
+
+<!-- Custom Confirmation Modal (for GitHub Pull overwrite) -->
+<div class="modal-overlay" id="confirm-modal" onclick="closeConfirmModalOnBg(event)">
+  <div class="modal-card" style="text-align:left;">
+    <div class="text-xs font-bold" style="color:var(--lagoon); letter-spacing:1px;">CONFIRM SYNC</div>
+    <h3 class="font-bold mt-2" style="font-size:18px; color:var(--ocean-deep);" id="confirm-modal-title">確認覆蓋本機資料？</h3>
+    <p class="text-sm text-muted mt-2" id="confirm-modal-msg">確定要以 GitHub 雲端的行程資料覆蓋目前手機上的所有資料嗎？</p>
+    <div class="flex gap-2 mt-4">
+      <button class="btn btn-outline" style="flex:1;" onclick="closeConfirmModal()">取消</button>
+      <button class="btn btn-deep" style="flex:1;" id="confirm-modal-ok">確認覆蓋還原</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Notification -->
+<div id="toast" class="toast"></div>
+
+<script>
+/* =========================================================
+   DEFAULT DATA MODEL (100% Editable via Local Admin)
+   ========================================================= */
+const STORAGE_KEY = 'okinawa_slow_trip_admin_v2';
+const GH_CONFIG_KEY = 'okinawa_gh_config';
+const CLOUD_CACHE_KEY = 'okinawa_cloud_doc_v2';
+const DIRTY_KEY = 'okinawa_local_dirty';
+let cloudDoc = null;
+function getDefaultData() {
+  return {
+    pretrip: [],
+    luggage: [],
+    flights: { outbound: { date: '', route: '', code: '', time: '', dur: '', note: '' }, inbound: { date: '', route: '', code: '', time: '', dur: '', note: '' } },
+    car: { company: '', resNo: '', times: '', shuttle: '', note: '' },
+    hotel: { name: '', room: '', price: '', breakfast: '' },
+    itinerary: { 1: [], 2: [], 3: [] },
+    souvenirs: {},
+    routes: {}
+  };
+}
+
+let appData = getDefaultData();
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      appData = Object.assign(getDefaultData(), parsed);
+    }
+  } catch (e) {}
+}
+
+function saveData() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+    localStorage.setItem(DIRTY_KEY, '1');
+  } catch (e) {}
+}
+
+/* =========================================================
+   STATIC REFERENCE DATA (Map, Order, Dict, Guide)
+   ========================================================= */
+/* 內容資料全部來自雲端 trip_data.json；此處只宣告空容器 */
+let DAY_BANNERS = {}, NAV_LOCATIONS = [], DINING_OPTIONS = [], ORDER_MENUS = {}, QUICK_PHRASES = [], MENU_DICT = [],
+    SOUVENIR_ITEMS = [], RAINY_BACKUPS = [], EXTRA_GOURMET = [], ALL_SPOTS = [], DAY_ROUTE_PATHS = {};
+
+
+
+
+
+
+
+
+
+
+/* =========================================================
+   RUNTIME UI STATE
+   ========================================================= */
+let currentDay = 1;
+let currentNavFilter = 'all';
+let selectedPinId = null;
+let mapZoom = 1;
+let mapPanX = 0;
+let mapPanY = 0;
+let partySize = 2;
+let selectedDiningOpts = new Set(['opt-res']);
+let currentOrderCat = 'yakiniku';
+let orderCart = {};
+let currentDictCat = 'all';
+let currentSpotRegion = 'all';
+let currentAdminDay = 1;
+let currentModalSpeechText = '';
+let resetConfirmStep = false;
+
+/* =========================================================
+   UTILITIES (Toast, Clipboard)
+   ========================================================= */
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function copyText(text, successMsg) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast(successMsg || '已複製到剪貼簿');
+  } catch (e) {
+    showToast('複製失敗，請手動選取');
+  }
+}
+
+/* =========================================================
+   MAIN NAVIGATION & QUICK JUMPS
+   ========================================================= */
+function switchTab(tabName, btnEl) {
+  document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + tabName).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (btnEl) btnEl.classList.add('active');
+  else document.getElementById('nav-btn-' + tabName).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  if (tabName === 'map' && mapModeCur === 'tile') { initMapLibre().then(() => { if (mlMap) { mlMap.resize(); mapFitTile(); } }); }
+}
+
+function toggleAccordion(id) {
+  document.getElementById(id).classList.toggle('open');
+}
+
+/* =========================================================
+   TAB 1: TRIP OVERVIEW & TIMELINE
+   ========================================================= */
+function renderTripAll() {
+  renderPretrip();
+  renderFlightCard();
+  renderCarCard();
+  renderHotelCard();
+  renderTimeline();
+}
+
+function renderPretrip() {
+  const listEl = document.getElementById('pretrip-list');
+  let doneCount = 0;
+  if (appData.pretrip.length === 0) {
+    listEl.innerHTML = `<div class="text-xs text-muted">目前沒有待辦事項，可至後台新增。</div>`;
+  } else {
+    listEl.innerHTML = appData.pretrip.map(item => {
+      if (item.done) doneCount++;
+      return `
+        <label class="check-row ${item.done ? 'checked' : ''}">
+          <input type="checkbox" ${item.done ? 'checked' : ''} onchange="togglePretrip('${item.id}')">
+          <span class="check-text text-sm">${escapeHtml(item.label)}</span>
+        </label>
+      `;
+    }).join('');
+  }
+  document.getElementById('pretrip-count').textContent = `(${doneCount}/${appData.pretrip.length})`;
+}
+
+function togglePretrip(id) {
+  const item = appData.pretrip.find(i => i.id === id);
+  if (item) {
+    item.done = !item.done;
+    saveData();
+    renderPretrip();
+  }
+}
+
+function renderFlightCard() {
+  const f = appData.flights;
+  document.getElementById('flight-display').innerHTML = `
+    <div class="mb-3">
+      <div class="font-bold" style="color:var(--ocean-deep);">🛫 去程｜${escapeHtml(f.outbound.date)} ・ ${escapeHtml(f.outbound.code)}</div>
+      <div class="text-sm">${escapeHtml(f.outbound.route)}｜${escapeHtml(f.outbound.time)} (${escapeHtml(f.outbound.dur)})</div>
+      ${f.outbound.note ? `<div class="text-xs text-muted mt-2">📝 ${escapeHtml(f.outbound.note)}</div>` : ''}
+    </div>
+    <div style="border-top:1px dashed #E2E8F0; padding-top:10px;">
+      <div class="font-bold" style="color:var(--ocean-deep);">🛬 回程｜${escapeHtml(f.inbound.date)} ・ ${escapeHtml(f.inbound.code)}</div>
+      <div class="text-sm">${escapeHtml(f.inbound.route)}｜${escapeHtml(f.inbound.time)} (${escapeHtml(f.inbound.dur)})</div>
+      ${f.inbound.note ? `<div class="text-xs text-muted mt-2">📝 ${escapeHtml(f.inbound.note)}</div>` : ''}
+    </div>
+  `;
+}
+
+function renderCarCard() {
+  const c = appData.car;
+  document.getElementById('car-display').innerHTML = `
+    <div class="font-bold" style="color:var(--ocean-deep);">${escapeHtml(c.company)}</div>
+    <div class="text-sm mt-2">🕒 ${escapeHtml(c.times)}</div>
+    <div class="text-sm mt-2">🚌 ${escapeHtml(c.shuttle)}</div>
+    <div class="text-sm mt-2">🔖 預約編號：<strong>${escapeHtml(c.resNo || '尚未填寫')}</strong></div>
+    ${c.note ? `<div class="tl-tip">${escapeHtml(c.note).replace(/\n/g, '<br>')}</div>` : ''}
+  `;
+}
+
+function renderHotelCard() {
+  const h = appData.hotel;
+  document.getElementById('hotel-display').innerHTML = `
+    <div class="font-bold" style="color:var(--ocean-deep);">${escapeHtml(h.name)}</div>
+    <div class="text-sm mt-2">🛏️ ${escapeHtml(h.room)} ・ ${escapeHtml(h.price)}</div>
+    <div class="mt-2" style="background:var(--lagoon-light); padding:10px; border-radius:10px; font-size:13px;">
+      ${escapeHtml(h.breakfast).replace(/\n/g, '<br>')}
+    </div>
+  `;
+}
+
+function switchDay(day) {
+  currentDay = day;
+  [1, 2, 3].forEach(d => document.getElementById('btn-day-' + d).classList.toggle('active', d === day));
+  renderTimeline();
+  const tc=document.getElementById('timeline-container');
+  tc.classList.remove('pop'); void tc.offsetWidth; tc.classList.add('pop');
+}
+
+function renderTimeline() {
+  document.getElementById('day-banner').textContent = DAY_BANNERS[currentDay];
+  const list = appData.itinerary[currentDay] || [];
+  const container = document.getElementById('timeline-container');
+
+  if (list.length === 0) {
+    container.innerHTML = `<div class="card text-center text-muted text-sm">這天還沒有行程，可至後台新增。</div>`;
+    return;
+  }
+
+  container.innerHTML = list.map(item => {
+    const tagHtml = item.tag ? `<span class="tl-tag">${escapeHtml(item.tag)}</span>` : '';
+    const tipHtml = item.tip ? `<div class="tl-tip">${escapeHtml(item.tip).replace(/\n/g, '<br>')}</div>` : '';
+    const navBtn = item.navId ? `<div class="mt-2"><button class="btn btn-soft btn-sm" onclick="jumpToMap('${item.navId}')">📍 地圖定位導航</button></div>` : '';
+    return `
+      <div class="timeline-card ${item.done ? 'done' : ''}">
+        <div class="tl-top">
+          <div>
+            <div><span class="tl-time">${escapeHtml(item.time)}</span>${tagHtml}</div>
+            <div class="tl-title">${escapeHtml(item.title)}</div>
+          </div>
+          <input type="checkbox" style="width:22px; height:22px; accent-color:var(--lagoon); flex-shrink:0; cursor:pointer;"
+                 ${item.done ? 'checked' : ''} onchange="toggleItineraryDone(${currentDay}, '${item.id}')">
+        </div>
+        <div class="tl-desc">${escapeHtml(item.desc)}</div>
+        ${tipHtml}
+        ${navBtn}
+      </div>
+    `;
+  }).join('');
+}
+
+function toggleItineraryDone(day, id) {
+  const item = (appData.itinerary[day] || []).find(i => i.id === id);
+  if (item) {
+    item.done = !item.done;
+    saveData();
+    renderTimeline();
+  }
+}
+
+function jumpToMap(locId) {
+  currentNavFilter = 'all';
+  document.querySelectorAll('#nav-filter-pills .pill').forEach((p, idx) => p.classList.toggle('active', idx === 0));
+  switchTab('map');
+  selectNavPin(locId, true);
+}
+
+/* =========================================================
+   TAB 2: DETAILED OFFLINE SVG MAP (60FPS GPU ZOOM, PAN, REALISTIC ROUTES)
+   ========================================================= */
+let mapRafId = null;
+let cachedViewportRect = null;
+
+
+function refreshViewportRect() {
+  const viewport = document.getElementById('map-viewport');
+  if (viewport) cachedViewportRect = viewport.getBoundingClientRect();
+  return cachedViewportRect;
+}
+
+function clampMapPan() {
+  const rect = cachedViewportRect || refreshViewportRect();
+  if (!rect) return;
+  const minX = rect.width - rect.width * mapZoom - 40;
+  const maxX = 40;
+  const minY = rect.height - rect.height * mapZoom - 40;
+  const maxY = 40;
+  if (mapZoom <= 1) {
+    const padX = (rect.width * (1 - mapZoom)) / 2;
+    const padY = (rect.height * (1 - mapZoom)) / 2;
+    mapPanX = Math.max(padX - 30, Math.min(padX + 30, mapPanX));
+    mapPanY = Math.max(padY - 30, Math.min(padY + 30, mapPanY));
+  } else {
+    mapPanX = Math.max(minX, Math.min(maxX, mapPanX));
+    mapPanY = Math.max(minY, Math.min(maxY, mapPanY));
+  }
+}
+
+function scheduleMapRender() {
+  if (mapRafId !== null) return;
+  mapRafId = requestAnimationFrame(() => {
+    mapRafId = null;
+    const stage = document.getElementById('map-stage');
+    if (stage) {
+      stage.style.transform = `translate3d(${mapPanX}px, ${mapPanY}px, 0) scale(${mapZoom})`;
+      stage.classList.toggle('z-in', mapZoom >= 1.9);
+    }
+  });
+}
+
+function zoomMap(delta) {
+  if (mapModeCur === 'tile') { if (mlMap && mlReady) mlMap.zoomTo(Math.max(8, Math.min(18, mlMap.getZoom() + delta * 2.5)), { duration: 250 }); return; }
+  const rect = refreshViewportRect();
+  if (!rect) return;
+  const oldZoom = mapZoom;
+  const nextZoom = Math.max(0.85, Math.min(4.5, +(mapZoom + delta).toFixed(2)));
+  const cx = rect.width / 2;
+  const cy = rect.height / 2;
+  const ratio = nextZoom / oldZoom;
+
+  mapPanX = cx - (cx - mapPanX) * ratio;
+  mapPanY = cy - (cy - mapPanY) * ratio;
+  mapZoom = nextZoom;
+
+  if (mapZoom <= 1) {
+    mapPanX = (rect.width * (1 - mapZoom)) / 2;
+    mapPanY = (rect.height * (1 - mapZoom)) / 2;
+  } else {
+    clampMapPan();
+  }
+  scheduleMapRender();
+}
+
+function resetMapView() {
+  if (mapModeCur === 'tile') { mapFitTile(); return; }
+  mapZoom = 1;
+  mapPanX = 0;
+  mapPanY = 0;
+  scheduleMapRender();
+}
+
+function initMapPanning() {
+  const viewport = document.getElementById('map-viewport');
+  const stage = document.getElementById('map-stage');
+
+  let isDragging = false;
+  let isPinching = false;
+  let startX = 0, startY = 0, origX = 0, origY = 0;
+  let pinchStartDist = 0, pinchStartZoom = 1;
+  let pinchLastMidX = 0, pinchLastMidY = 0;
+
+  window.addEventListener('resize', () => {
+    cachedViewportRect = null;
+  });
+
+  function setInteracting(active) {
+    viewport.classList.toggle('is-interacting', active);
+    stage.classList.toggle('dragging', active);
+  }
+
+  function getTouchDist(t1, t2) {
+    return Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+  }
+
+  function getTouchMid(t1, t2) {
+    return {
+      x: (t1.clientX + t2.clientX) / 2,
+      y: (t1.clientY + t2.clientY) / 2
+    };
+  }
+
+  // Desktop Mouse Drag
+  viewport.addEventListener('mousedown', e => {
+    refreshViewportRect();
+    isDragging = true;
+    startX = e.clientX;
+    startY = e.clientY;
+    origX = mapPanX;
+    origY = mapPanY;
+    setInteracting(true);
+  });
+
+  window.addEventListener('mousemove', e => {
+    if (!isDragging) return;
+    mapPanX = origX + (e.clientX - startX);
+    mapPanY = origY + (e.clientY - startY);
+    clampMapPan();
+    scheduleMapRender();
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (!isDragging) return;
+    isDragging = false;
+    setInteracting(false);
+  });
+
+  // Desktop Mouse Wheel Zoom (anchored to cursor)
+  viewport.addEventListener('wheel', e => {
+    e.preventDefault();
+    const rect = cachedViewportRect || refreshViewportRect();
+    if (!rect) return;
+    const oldZoom = mapZoom;
+    const delta = e.deltaY < 0 ? 0.25 : -0.25;
+    const nextZoom = Math.max(0.85, Math.min(4.5, +(mapZoom + delta).toFixed(2)));
+    const relX = e.clientX - rect.left;
+    const relY = e.clientY - rect.top;
+    const ratio = nextZoom / oldZoom;
+
+    mapPanX = relX - (relX - mapPanX) * ratio;
+    mapPanY = relY - (relY - mapPanY) * ratio;
+    mapZoom = nextZoom;
+    clampMapPan();
+    scheduleMapRender();
+  }, { passive: false });
+
+  // Mobile Touch: 1-Finger Drag & 2-Finger Pinch-to-Zoom
+  viewport.addEventListener('touchstart', e => {
+    refreshViewportRect();
+    if (e.touches.length === 1) {
+      isPinching = false;
+      isDragging = true;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      origX = mapPanX;
+      origY = mapPanY;
+      setInteracting(true);
+    } else if (e.touches.length === 2) {
+      isDragging = false;
+      isPinching = true;
+      pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
+      pinchStartZoom = mapZoom;
+      const mid = getTouchMid(e.touches[0], e.touches[1]);
+      pinchLastMidX = mid.x;
+      pinchLastMidY = mid.y;
+      setInteracting(true);
+    }
+  }, { passive: true });
+
+  viewport.addEventListener('touchmove', e => {
+    const rect = cachedViewportRect;
+    if (!rect) return;
+
+    if (isPinching && e.touches.length === 2) {
+      e.preventDefault();
+      const dist = getTouchDist(e.touches[0], e.touches[1]);
+      if (pinchStartDist <= 0) return;
+
+      const oldZoom = mapZoom;
+      const nextZoom = Math.max(0.85, Math.min(4.5, pinchStartZoom * (dist / pinchStartDist)));
+      const mid = getTouchMid(e.touches[0], e.touches[1]);
+
+      // Anchor zoom to the midpoint between the two fingers (transform-origin: 0 0)
+      const relX = mid.x - rect.left;
+      const relY = mid.y - rect.top;
+      const ratio = nextZoom / oldZoom;
+
+      mapPanX = relX - (relX - mapPanX) * ratio + (mid.x - pinchLastMidX);
+      mapPanY = relY - (relY - mapPanY) * ratio + (mid.y - pinchLastMidY);
+      mapZoom = nextZoom;
+
+      pinchLastMidX = mid.x;
+      pinchLastMidY = mid.y;
+      clampMapPan();
+      scheduleMapRender();
+    } else if (isDragging && e.touches.length === 1) {
+      const dx = e.touches[0].clientX - startX;
+      const dy = e.touches[0].clientY - startY;
+      // Only treat as drag when moved > 5px so tapping pins stays responsive
+      if (Math.hypot(dx, dy) > 5) {
+        e.preventDefault();
+        mapPanX = origX + dx;
+        mapPanY = origY + dy;
+        clampMapPan();
+        scheduleMapRender();
+      }
+    }
+  }, { passive: false });
+
+  viewport.addEventListener('touchend', e => {
+    if (e.touches.length === 1 && isPinching) {
+      // Seamless transition from 2 fingers back to 1 finger without jumping
+      isPinching = false;
+      isDragging = true;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      origX = mapPanX;
+      origY = mapPanY;
+    } else if (e.touches.length === 0) {
+      isDragging = false;
+      isPinching = false;
+      setInteracting(false);
+    }
+  });
+}
+
+function filterNavDay(day, btnEl) {
+  currentNavFilter = day;
+  document.querySelectorAll('#nav-filter-pills .pill').forEach(p => p.classList.remove('active'));
+  btnEl.classList.add('active');
+  renderNavMapAndList();
+  mapFitTile();
+}
+
+function getDayColor(day) {
+  if (day === 1) return '#D9534F';
+  if (day === 2) return '#1B9AAA';
+  return '#6C5CE7';
+}
+
+function getActiveNavLocations() {
+  const base = (NAV_LOCATIONS || []).slice();
+  const navById = Object.fromEntries(base.map(l => [l.id, l]));
+  let nextNum = base.reduce((m, l) => Math.max(m, Number(l.num) || 0), 0) + 1;
+  [1, 2, 3].forEach(d => {
+    (appData.itinerary[d] || []).forEach(it => {
+      if (Number.isFinite(it.lat) && Number.isFinite(it.lng) && (!it.navId || !navById[it.navId])) {
+        const proj = typeof nearProject === 'function' ? nearProject(it.lat, it.lng) : null;
+        base.push({
+          id: it.id,
+          num: nextNum++,
+          day: d,
+          name: it.title || '自訂地點',
+          jp: it.title || '',
+          stay: it.time || '自訂',
+          lat: it.lat,
+          lng: it.lng,
+          x: proj ? +proj.x.toFixed(1) : 180,
+          y: proj ? +proj.y.toFixed(1) : 240,
+          gps: 'custom',
+          mapcode: ''
+        });
+      }
+    });
+  });
+  return base;
+}
+
+function renderNavMapAndList() {
+  if (typeof updateProvPills === 'function') updateProvPills();
+  const allLocs = getActiveNavLocations();
+  const filtered = currentNavFilter === 'all'
+    ? allLocs
+    : allLocs.filter(l => l.day === currentNavFilter);
+
+  // Draw realistic driving route paths following Okinawa roads & bridges
+  const routesLayer = document.getElementById('map-routes-layer');
+  const daysToDraw = currentNavFilter === 'all' ? [1, 2, 3] : [currentNavFilter];
+  routesLayer.innerHTML = daysToDraw.map(d => {
+    const dPath = DAY_ROUTE_PATHS[d];
+    if (!dPath) return '';
+    return `<path class="route-path" d="${dPath}" stroke="${getDayColor(d)}" opacity="${currentNavFilter === 'all' ? 0.62 : 0.94}"/>`;
+  }).join('');
+
+  // Draw Pins
+  const pinsLayer = document.getElementById('map-pins-layer');
+  pinsLayer.innerHTML = filtered.map(loc => {
+    const color = getDayColor(loc.day);
+    const isSel = selectedPinId === loc.id;
+    return `
+      <g class="map-pin ${isSel ? 'selected' : ''}" onclick="selectNavPin('${loc.id}', true)">
+        <circle cx="${loc.x}" cy="${loc.y}" r="${isSel ? 12.5 : 10}" fill="${color}" stroke="#FFFFFF" stroke-width="2"/>
+        <text x="${loc.x}" y="${loc.y + 3.5}" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="800">${loc.num}</text>
+      </g>
+    `;
+  }).join('');
+
+  mapTileUpdate(filtered, daysToDraw);
+
+  // Render Location Cards
+  const listEl = document.getElementById('nav-locations-list');
+  listEl.innerHTML = filtered.map(loc => {
+    const isSel = selectedPinId === loc.id, L = navLinks(loc);
+    const prov = [['google', '📍 Google', L.google, '_blank'], ['apple', '🍎 Apple', L.apple, '_self'], ['organic', '🌿 Organic', L.organic, '_self']];
+    const gps = loc.gps === 'multi'
+      ? `<div class="text-xs mt-2" style="color:#2f7d32;">✅ GPS 已核對：${escapeHtml(loc.gpsNote || '兩個來源一致')}</div>`
+      : `<div class="text-xs text-muted mt-2">📍 GPS：座標落在正確的市町村內，尚未取得第二來源核對，出發前請用地圖 App 確認。</div>`;
+    const mc = loc.mapcode
+      ? `<div class="text-xs mt-2">🚗 Mapcode：<b>${escapeHtml(loc.mapcode)}</b> <button class="btn btn-soft btn-sm" onclick="event.stopPropagation(); copyText('${escapeAttr(loc.mapcode)}', '已複製 Mapcode')">複製</button><span class="text-muted"> 來源為旅遊網站，輸入車機後請核對地點</span></div>`
+      : `<div class="text-xs text-muted mt-2">🚗 Mapcode：尚未查到可靠來源，車機可用${loc.tel ? '電話號碼' : '日文店名或地址'}搜尋。</div>`;
+    return `
+      <div class="nav-loc-card ${isSel ? 'highlighted' : ''}" id="card-${loc.id}" onclick="selectNavPin('${loc.id}', false)">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="day-tag tag-d${loc.day}">D${loc.day}・#${loc.num}</span>
+            <span class="font-bold text-sm">${escapeHtml(loc.name)}</span>
+          </div>
+          <span class="text-xs text-muted">${loc.stay}</span>
+        </div>
+        <div class="text-xs text-muted mt-2">${escapeHtml(loc.jp)} ・ ${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)}</div>
+        ${loc.addr ? `<div class="text-xs mt-2">📮 ${escapeHtml(loc.addr)}</div>` : ''}
+        ${loc.tel ? `<div class="text-xs mt-2">☎ ${escapeHtml(loc.tel)} <span class="text-muted">（車機可用電話搜尋）</span></div>` : ''}
+        ${mc}
+        ${gps}
+        <div class="flex gap-2 mt-3">
+          ${prov.map(p => `<a href="${p[2]}" ${p[3] === '_blank' ? 'target="_blank" rel="noopener"' : ''} class="btn ${navProvider === p[0] ? 'btn-primary' : 'btn-outline'} btn-sm" style="flex:1;text-align:center;" onclick="event.stopPropagation()">${p[1]}</a>`).join('')}
+        </div>
+        <div class="flex gap-2 mt-2">
+          <button class="btn btn-soft btn-sm" style="flex:1;" onclick="event.stopPropagation(); copyText('${escapeAttr(loc.jp)}', '已複製日文店名，可貼至車機導航')">複製日文</button>
+          <button class="btn btn-soft btn-sm" style="flex:1;" onclick="event.stopPropagation(); copyText('${loc.lat},${loc.lng}', '已複製座標')">複製座標</button>
+        </div>
+        ${navProvider === 'organic' ? '<div class="text-xs text-muted mt-2">Organic Maps 會先顯示地點，在 App 裡按「路線」即可從目前位置導航。</div>' : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+/* ===== 導航連結、GPX、離線下載 ===== */
+let navProvider = 'google';
+try { navProvider = localStorage.getItem('nav_provider') || 'google'; } catch (e) {}
+function navLinks(loc) {
+  const ll = `${loc.lat},${loc.lng}`, nm = encodeURIComponent(loc.jp || loc.name);
+  return {
+    google: `https://www.google.com/maps/dir/?api=1&destination=${ll}&travelmode=driving`,
+    apple: `https://maps.apple.com/?daddr=${ll}&dirflg=d&q=${nm}`,
+    organic: `om://map?v=1&ll=${ll}&n=${nm}`
+  };
+}
+function updateProvPills() { document.querySelectorAll('#nav-filter-pills .prov').forEach(b => b.classList.toggle('on', b.dataset.prov === navProvider)); }
+function setNavProvider(p) {
+  navProvider = p; try { localStorage.setItem('nav_provider', p); } catch (e) {}
+  updateProvPills(); renderNavMapAndList();
+}
+function exportGpx() {
+  const w = getActiveNavLocations().map(l => `<wpt lat="${l.lat}" lon="${l.lng}"><name>${escapeHtml('D' + l.day + '#' + l.num + ' ' + l.name)}</name><desc>${escapeHtml([l.jp, l.addr, l.tel && ('TEL ' + l.tel), l.mapcode && ('Mapcode ' + l.mapcode)].filter(Boolean).join(' / '))}</desc></wpt>`).join('\n');
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Okinawa trip" xmlns="http://www.topografix.com/GPX/1/1">\n${w}\n</gpx>`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([xml], { type: 'application/gpx+xml' })); a.download = 'okinawa-trip.gpx';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+}
+function goDownloadTiles() {
+  const nav = document.querySelector('.nav-btn[onclick*="\'guide\'"]'); switchTab('guide', nav);
+  const sb = [...document.querySelectorAll('.sub-tab-btn')].find(b => b.textContent.includes('找附近')); switchGuideTab('near', sb);
+  setTimeout(() => { const c = document.getElementById('tile-dl-card'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 200);
+}
+
+function selectNavPin(locId, shouldScroll) {
+  selectedPinId = locId;
+  renderNavMapAndList();
+  const l = getActiveNavLocations().find(x => x.id === locId);
+  if (l && mapModeCur === 'tile' && mlMap && mlReady) {
+    mlMap.flyTo({ center: [l.lng, l.lat], zoom: Math.max(mlMap.getZoom(), 14.5), duration: 450 });
+  }
+  if (shouldScroll) {
+    const card = document.getElementById('card-' + locId);
+    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
+/* =========================================================
+   TAB 3: RESTAURANT ORDERING SYSTEM
+   ========================================================= */
+function changeParty(delta) {
+  partySize = Math.max(1, Math.min(8, partySize + delta));
+  document.getElementById('party-size-val').textContent = partySize;
+}
+
+function renderDiningOptions() {
+  document.getElementById('dining-options-row').innerHTML = DINING_OPTIONS.map(opt => {
+    const active = selectedDiningOpts.has(opt.id);
+    return `<button class="pill ${active ? 'active' : ''}" onclick="toggleDiningOpt('${opt.id}')">${opt.zh}</button>`;
+  }).join('');
+}
+
+function toggleDiningOpt(id) {
+  if (selectedDiningOpts.has(id)) selectedDiningOpts.delete(id);
+  else selectedDiningOpts.add(id);
+  renderDiningOptions();
+}
+
+function switchOrderCat(cat, btnEl) {
+  currentOrderCat = cat;
+  document.querySelectorAll('#order-cat-pills .pill').forEach(p => p.classList.remove('active'));
+  btnEl.classList.add('active');
+  renderOrderMenu();
+}
+
+function renderOrderMenu() {
+  const items = ORDER_MENUS[currentOrderCat];
+  document.getElementById('order-menu-list').innerHTML = items.map(item => {
+    const qty = orderCart[item.id] || 0;
+    return `
+      <div class="menu-item-row">
+        <div>
+          <div class="font-bold text-sm">${item.zh}</div>
+          <div class="text-xs text-muted">${item.jp}</div>
+        </div>
+        <div class="qty-control">
+          <button class="qty-btn" onclick="updateCart('${item.id}', -1)">−</button>
+          <span class="qty-val">${qty}</span>
+          <button class="qty-btn" onclick="updateCart('${item.id}', 1)">+</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+  document.getElementById('cart-count').textContent = Object.values(orderCart).reduce((a, b) => a + b, 0);
+}
+
+function updateCart(id, delta) {
+  const next = Math.max(0, (orderCart[id] || 0) + delta);
+  if (next === 0) delete orderCart[id];
+  else orderCart[id] = next;
+  renderOrderMenu();
+}
+
+function clearCart() {
+  orderCart = {};
+  renderOrderMenu();
+  showToast('已清空點餐清單');
+}
+
+function renderQuickPhrases() {
+  document.getElementById('quick-phrases-grid').innerHTML = QUICK_PHRASES.map((p, idx) => `
+    <button class="phrase-card" onclick="openPhraseModal(${idx})">
+      <div class="font-bold text-sm" style="color:var(--ocean-deep);">${p.zh}</div>
+      <div class="text-xs text-muted mt-2">${p.jp}</div>
+    </button>
+  `).join('');
+}
+
+function openOrderModal() {
+  const allMap = {};
+  Object.values(ORDER_MENUS).flat().forEach(i => allMap[i.id] = i);
+  const entries = Object.entries(orderCart);
+  const optTexts = DINING_OPTIONS.filter(o => selectedDiningOpts.has(o.id)).map(o => o.jp);
+  const greeting = 'すみません、こちらをお願いします。';
+
+  document.getElementById('modal-badge').textContent = '請直接出示給日本店員看';
+  document.getElementById('modal-jp-main').textContent = greeting;
+  document.getElementById('modal-zh-sub').textContent = `不好意思，麻煩我要點這些（${partySize} 位）`;
+
+  let html = `<div class="order-list-modal">`;
+  html += `<div class="order-list-item"><span>👥 人数</span><span>${partySize} 名</span></div>`;
+  optTexts.forEach(t => {
+    html += `<div class="order-list-item" style="font-size:15px; color:var(--ocean-deep);"><span>✔️ ${t}</span></div>`;
+  });
+
+  let speechParts = [greeting, `${partySize}名です`, ...optTexts];
+  if (entries.length === 0) {
+    html += `<div class="text-xs text-muted" style="padding:8px 0;">（尚未選擇餐點，僅顯示人數與需求）</div>`;
+  } else {
+    entries.forEach(([id, qty]) => {
+      const item = allMap[id];
+      if (item) {
+        html += `<div class="order-list-item"><div><div>${item.jp}</div><div class="text-xs text-muted" style="font-weight:500;">${item.zh}</div></div><span style="color:var(--lagoon);">× ${qty}</span></div>`;
+        speechParts.push(`${item.jp}、${qty}つ`);
+      }
+    });
+  }
+  html += `</div>`;
+
+  document.getElementById('modal-body-extra').innerHTML = html;
+  currentModalSpeechText = speechParts.join('。');
+  document.getElementById('jp-modal').classList.add('open');
+}
+
+function openPhraseModal(idx) {
+  const p = QUICK_PHRASES[idx];
+  document.getElementById('modal-badge').textContent = '餐廳指指通';
+  document.getElementById('modal-jp-main').textContent = p.jp;
+  document.getElementById('modal-zh-sub').textContent = `${p.zh} (${p.sub})`;
+  document.getElementById('modal-body-extra').innerHTML = '';
+  currentModalSpeechText = p.jp;
+  document.getElementById('jp-modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('jp-modal').classList.remove('open');
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+}
+function closeModalOnBg(e) { if (e.target.id === 'jp-modal') closeModal(); }
+
+function speakCurrentModal() {
+  if (!('speechSynthesis' in window)) { showToast('此瀏覽器不支援語音朗讀'); return; }
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(currentModalSpeechText);
+    u.lang = 'ja-JP';
+    u.rate = 0.92;
+    window.speechSynthesis.speak(u);
+    showToast('正在播放日文發音...');
+  } catch (e) { showToast('無法播放語音'); }
+}
+
+/* =========================================================
+   TAB 4: GUIDE & TRANSLATION
+   ========================================================= */
+/* ===== 找我附近的 ===== */
+const NEAR_CATS = [['🍜','拉麵','ラーメン'],['🍽️','餐廳','レストラン'],['☕','咖啡廳','カフェ'],['🍰','甜點','スイーツ'],['🏪','便利商店','コンビニ'],['💊','藥妝店','ドラッグストア'],['🚻','廁所','公衆トイレ'],['🅿️','停車場','駐車場'],['⛽','加油站','ガソリンスタンド'],['🛣️','IC交流道','高速道路 インターチェンジ']];
+let nearPos = null, nearInited = false, nearAff = null, nearView = { x: 0, y: 0, w: 360 }, nearMe = null;
+function nearFit() {
+  const P = (NAV_LOCATIONS || []).filter(p => [p.lat, p.lng, p.x, p.y].every(Number.isFinite));
+  if (P.length < 3) return null;
+  const M = [[0,0,0],[0,0,0],[0,0,0]], bx = [0,0,0], by = [0,0,0];
+  P.forEach(p => { const r = [p.lng, p.lat, 1]; for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) M[i][j] += r[i] * r[j]; bx[i] += r[i] * p.x; by[i] += r[i] * p.y; } });
+  const solve = b => {
+    const A = M.map((r, i) => [...r, b[i]]);
+    for (let i = 0; i < 3; i++) {
+      let m = i; for (let r = i + 1; r < 3; r++) if (Math.abs(A[r][i]) > Math.abs(A[m][i])) m = r;
+      [A[i], A[m]] = [A[m], A[i]];
+      for (let r = 0; r < 3; r++) if (r !== i) { const f = A[r][i] / A[i][i]; for (let c = i; c < 4; c++) A[r][c] -= f * A[i][c]; }
+    }
+    return [A[0][3] / A[0][0], A[1][3] / A[1][1], A[2][3] / A[2][2]];
+  };
+  return { x: solve(bx), y: solve(by) };
+}
+function nearProject(lat, lng) {
+  if (!nearAff) nearAff = nearFit(); if (!nearAff) return null;
+  const { x, y } = nearAff; return { x: x[0] * lng + x[1] * lat + x[2], y: y[0] * lng + y[1] * lat + y[2] };
+}
+function nearDist(a, b) {
+  const R = 6371, t = Math.PI / 180, dLa = (b.lat - a.lat) * t, dLo = (b.lng - a.lng) * t;
+  const h = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * t) * Math.cos(b.lat * t) * Math.sin(dLo / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function nearInit() {
+  if (nearInited) return; nearInited = true;
+  const base = document.getElementById('map-base');
+  document.getElementById('near-base').innerHTML = base ? base.innerHTML.replace(/id="m(\d+)"/g, 'id="n$1"').replace(/href="#m(\d+)"/g, 'href="#n$1"') : '';
+  document.getElementById('near-pins').innerHTML = (NAV_LOCATIONS || []).filter(p => Number.isFinite(p.x)).map(p =>
+    `<circle cx="${p.x}" cy="${p.y}" r="5.5" fill="#F6D27A" stroke="#3E3A39" stroke-width="1.5"/><text x="${p.x}" y="${p.y + 2.6}" text-anchor="middle" font-size="7" font-weight="700" fill="#3E3A39">${p.num || ''}</text>`).join('');
+  const svg = document.getElementById('near-svg'), ptrs = new Map(); let g = null;
+  const rect = () => svg.getBoundingClientRect();
+  const toSvg = (cx, cy) => { const r = rect(); return { x: nearView.x + (cx - r.left) / r.width * nearView.w, y: nearView.y + (cy - r.top) / r.height * (nearView.w * 4 / 3) }; };
+  const mid = () => { const v = [...ptrs.values()]; return { x: (v[0].x + v[1].x) / 2, y: (v[0].y + v[1].y) / 2, d: Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y) || 1 }; };
+  const startGesture = () => {
+    if (ptrs.size === 1) { const p = [...ptrs.values()][0]; g = { mode: 'pan', px: p.x, py: p.y, x0: nearView.x, y0: nearView.y }; }
+    else if (ptrs.size >= 2) { const m = mid(); g = { mode: 'pinch', d0: m.d, w0: nearView.w, anchor: toSvg(m.x, m.y) }; }
+    else g = null;
+  };
+  svg.addEventListener('pointerdown', e => { ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { svg.setPointerCapture(e.pointerId); } catch (_) {} startGesture(); });
+  svg.addEventListener('pointermove', e => {
+    if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (!g) return;
+    if (g.mode === 'pan' && ptrs.size === 1) {
+      const k = nearView.w / rect().width, p = ptrs.get(e.pointerId);
+      nearView.x = g.x0 - (p.x - g.px) * k; nearView.y = g.y0 - (p.y - g.py) * k;
+    } else if (g.mode === 'pinch' && ptrs.size >= 2) {
+      const m = mid(), r = rect(); nearView.w = Math.min(360, Math.max(NEAR_MIN_W, g.w0 * g.d0 / m.d));
+      nearView.x = g.anchor.x - (m.x - r.left) / r.width * nearView.w; nearView.y = g.anchor.y - (m.y - r.top) / r.height * (nearView.w * 4 / 3);
+    }
+    nearApply();
+  });
+  const endPtr = e => { ptrs.delete(e.pointerId); startGesture(); };
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => svg.addEventListener(ev, endPtr));
+  const zoomAt = (cx, cy, f) => {
+    const a = toSvg(cx, cy), r = rect(); nearView.w = Math.min(360, Math.max(NEAR_MIN_W, nearView.w * f));
+    nearView.x = a.x - (cx - r.left) / r.width * nearView.w; nearView.y = a.y - (cy - r.top) / r.height * (nearView.w * 4 / 3); nearApply();
+  };
+  svg.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 0.85 : 1 / 0.85); }, { passive: false });
+  svg.addEventListener('dblclick', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, 0.5); });
+  nearRenderChips(); nearRenderDataStatus(); nearApply(); tmInit(); tileEstimate(); tileCacheStatus(); nearMode('tile');
+}
+function nearApply() {
+  const w = nearView.w, h = w * 4 / 3;
+  nearView.x = Math.min(Math.max(nearView.x, -20), 380 - w); nearView.y = Math.min(Math.max(nearView.y, -20), 500 - h);
+  document.getElementById('near-svg').setAttribute('viewBox', `${nearView.x} ${nearView.y} ${w} ${h}`);
+  document.getElementById('near-svg').classList.toggle('z-in', w < 200);
+}
+function nearZoom(f) {
+  if (nearModeCur === 'tile') { tmZoomBy(-Math.log2(f)); return; }
+  const cx = nearView.x + nearView.w / 2, cy = nearView.y + nearView.w * 2 / 3;
+  nearView.w = Math.min(360, Math.max(NEAR_MIN_W, nearView.w * f)); nearView.x = cx - nearView.w / 2; nearView.y = cy - nearView.w * 2 / 3; nearApply();
+}
+function nearReset() { if (nearModeCur === 'tile') { tmSetView(26.5, 127.98, 9.4); return; } nearView = { x: 0, y: 0, w: 360 }; nearApply(); }
+function nearCenterMe() {
+  if (nearModeCur === 'tile') { if (!nearPos) { nearSetStatus('還沒有你的位置，請先按「取得我的位置」。'); return; } tmSetView(nearPos.lat, nearPos.lng, 17); return; }
+  if (!nearMe) { nearSetStatus('還沒有你的位置，請先按「取得我的位置」，或你目前不在沖繩範圍內。'); return; }
+  nearView.w = 90; nearView.x = nearMe.x - 45; nearView.y = nearMe.y - 60; nearApply();
+}
+function nearSetStatus(t) { const el = document.getElementById('near-status'); if (el) el.textContent = t; }
+function nearUrl(term) {
+  const q = encodeURIComponent(term);
+  return nearPos ? `https://www.google.com/maps/search/${q}/@${nearPos.lat.toFixed(5)},${nearPos.lng.toFixed(5)},16z` : `https://www.google.com/maps/search/${q}`;
+}
+const NEAR_KEYS = ['ramen','restaurant','cafe','dessert','conv','drug','toilet','parking','fuel','ic'];
+const NEAR_DB_KEY = 'okinawa_nearby_v1';
+const NEAR_BBOX = '(26.05,127.6,26.92,128.4)';
+const NEAR_Q = {
+  ramen: `nwr["amenity"="restaurant"]["cuisine"~"ramen|noodle"]BB;nwr["amenity"~"restaurant|fast_food"]["name"~"ラーメン|らーめん|拉麺|麺|そば|ソバ"]BB;`,
+  restaurant: `nwr["amenity"="restaurant"]BB;`,
+  cafe: `nwr["amenity"="cafe"]BB;`,
+  dessert: `nwr["amenity"="ice_cream"]BB;nwr["shop"~"pastry|confectionery"]BB;nwr["cuisine"="dessert"]BB;`,
+  conv: `nwr["shop"="convenience"]BB;`,
+  drug: `nwr["amenity"="pharmacy"]BB;nwr["shop"="chemist"]BB;`,
+  toilet: `nwr["amenity"="toilets"]BB;`,
+  parking: `nwr["amenity"="parking"]["name"]BB;`,
+  fuel: `nwr["amenity"="fuel"]BB;`,
+  ic: `node["highway"="motorway_junction"]BB;`
+};
+let nearCat = null, nearDB = undefined;
+const NEAR_MIN_W = 40;
+function nearLoadDB() {
+  if (nearDB !== undefined) return nearDB;
+  try { nearDB = JSON.parse(localStorage.getItem(NEAR_DB_KEY) || 'null'); } catch (e) { nearDB = null; }
+  return nearDB;
+}
+function nearParse(json, key) {
+  const seen = new Set(), out = [];
+  ((json && json.elements) || []).forEach(el => {
+    const lat = el.lat != null ? el.lat : el.center && el.center.lat, lng = el.lon != null ? el.lon : el.center && el.center.lon;
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+    const t = el.tags || {}; const name = String(t.name || t['name:ja'] || t['name:zh'] || t['name:en'] || t.ref || '').slice(0, 30);
+    const id = key + (el.type || 'n') + el.id; if (seen.has(id)) return; seen.add(id);
+    out.push([key, name, Math.round(lat * 1e5) / 1e5, Math.round(lng * 1e5) / 1e5]);
+  });
+  return out;
+}
+async function nearFetch(q) {
+  const urls = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+  let last;
+  for (const u of urls) {
+    try {
+      const r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return await r.json();
+    } catch (e) { last = e; }
+  }
+  throw last;
+}
+async function nearDownload() {
+  const btn = document.getElementById('near-dl-btn'), st = document.getElementById('near-data-status');
+  if (!navigator.onLine) { st.textContent = '目前沒有網路，請連上網路後再下載。'; return; }
+  btn.disabled = true; let pois = [], fail = [];
+  for (let i = 0; i < NEAR_KEYS.length; i++) {
+    const key = NEAR_KEYS[i]; st.textContent = `下載中 ${i + 1}/${NEAR_KEYS.length}：${NEAR_CATS[i][1]}…`;
+    try { pois = pois.concat(nearParse(await nearFetch(`[out:json][timeout:90];(${NEAR_Q[key].replace(/BB/g, NEAR_BBOX)});out center tags;`), key)); }
+    catch (e) { fail.push(NEAR_CATS[i][1]); }
+  }
+  btn.disabled = false;
+  if (!pois.length) { st.textContent = '下載失敗，可能是網路不穩或這個頁面不允許連線，稍後再試。'; return; }
+  const db = { ts: Date.now(), pois };
+  try { localStorage.setItem(NEAR_DB_KEY, JSON.stringify(db)); nearDB = db; }
+  catch (e) { nearDB = db; st.textContent = '資料太大，無法存到手機，只能這次使用。'; }
+  nearRenderDataStatus(fail.length ? '（' + fail.join('、') + ' 下載失敗，可再按一次重試）' : '');
+  if (nearCat !== null) nearShowResults();
+}
+function nearRenderDataStatus(extra) {
+  const db = nearLoadDB(), st = document.getElementById('near-data-status'); if (!st) return;
+  st.textContent = db ? `離線資料：${db.pois.length} 筆，更新於 ${new Date(db.ts).toLocaleDateString('zh-TW')} ${extra || ''}` : '尚未下載離線資料。出發前在有網路時按下面的按鈕下載一次，之後沒網路也能用。';
+}
+function nearFmt(km) { return km < 1 ? Math.round(km * 1000) + ' 公尺' : km.toFixed(1) + ' 公里'; }
+function nearRenderChips() {
+  document.getElementById('near-chips').innerHTML = NEAR_CATS.map((c, i) => `<button class="near-chip ${nearCat === i ? 'on' : ''}" onclick="nearPick(${i})"><span>${c[0]}</span>${c[1]}</button>`).join('');
+}
+function nearPick(i) { nearCat = nearCat === i ? null : i; nearRenderChips(); nearShowResults(); }
+function nearFocus(lat, lng) {
+  if (nearModeCur === 'tile') { tmSetView(lat, lng, 17.5); document.getElementById('tile-map').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  const p = nearProject(lat, lng); if (!p) return;
+  nearView.w = 90; nearView.x = p.x - 45; nearView.y = p.y - 60; nearApply();
+  document.getElementById('near-svg').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function nearShowResults() {
+  const box = document.getElementById('near-results'), found = document.getElementById('near-found');
+  found.innerHTML = ''; tmUnmark('poi'); if (nearCat === null) { box.innerHTML = ''; return; }
+  const c = NEAR_CATS[nearCat], key = NEAR_KEYS[nearCat], db = nearLoadDB();
+  const g = `<a class="btn btn-soft near-link" href="${nearUrl(c[2])}" target="_blank" rel="noopener">🌐 用 Google 地圖搜尋（需連網）</a>`;
+  if (!db) { box.innerHTML = `<p class="text-xs text-muted">${c[0]} ${c[1]}：還沒有離線資料，請先按下面的「下載離線資料」。</p>${g}`; return; }
+  if (!nearPos) { box.innerHTML = `<p class="text-xs text-muted">${c[0]} ${c[1]}：請先按上面的「取得我的位置」。</p>${g}`; return; }
+  const list = db.pois.filter(p => p[0] === key).map(p => ({ p, d: nearDist(nearPos, { lat: p[2], lng: p[3] }) })).sort((a, b) => a.d - b.d).slice(0, 12);
+  if (!list.length) { box.innerHTML = `<p class="text-xs text-muted">離線資料裡沒有「${c[1]}」。</p>${g}`; return; }
+  const far = list[0].d > 50 ? `<p class="text-xs text-muted">你目前離沖繩很遠，以下是離你最近的資料。</p>` : '';
+  box.innerHTML = `<div class="font-bold text-sm" style="margin-bottom:6px;">${c[0]} 離你最近的${c[1]}（離線）</div>${far}` + list.map((o, i) =>
+    `<div class="near-row"><button class="near-row-main" onclick="nearFocus(${o.p[2]},${o.p[3]})"><b>${i + 1}. ${escapeHtml(o.p[1] || c[1])}</b><span class="text-xs text-muted">${nearFmt(o.d)}</span></button><a class="near-go" href="https://www.google.com/maps/dir/?api=1&destination=${o.p[2]},${o.p[3]}" target="_blank" rel="noopener">導航</a></div>`).join('') + g;
+  list.forEach((o, i) => tmMark('poi' + i, o.p[2], o.p[3], `<span class="tm-pin poi">${i + 1}</span>`, o.p[1]));
+  found.innerHTML = list.map((o, i) => { const q = nearProject(o.p[2], o.p[3]); if (!q || q.x < -30 || q.x > 390 || q.y < -30 || q.y > 510) return '';
+    return `<circle cx="${q.x}" cy="${q.y}" r="5" fill="#F2A497" stroke="#3E3A39" stroke-width="1.5"/><text x="${q.x}" y="${q.y + 2.4}" text-anchor="middle" font-size="6.5" font-weight="700" fill="#3E3A39">${i + 1}</text>`; }).join('');
+}
+function nearLocate() {
+  if (!navigator.geolocation) { nearSetStatus('這個瀏覽器不支援定位，仍可直接點類別搜尋。'); return; }
+  nearSetStatus('定位中…');
+  navigator.geolocation.getCurrentPosition(pos => {
+    nearPos = { lat: pos.coords.latitude, lng: pos.coords.longitude }; nearRenderChips();
+    tmMark('me', nearPos.lat, nearPos.lng, '<span class="tm-me"></span>', '我的位置');
+    const p = nearProject(nearPos.lat, nearPos.lng), me = document.getElementById('near-me');
+    const inMap = p && p.x > -30 && p.x < 390 && p.y > -30 && p.y < 510;
+    if (inMap) {
+      nearMe = p;
+      me.innerHTML = `<circle class="me-pulse" cx="${p.x}" cy="${p.y}" r="14" fill="#F2A497" opacity=".35"/><circle cx="${p.x}" cy="${p.y}" r="6" fill="#F2A497" stroke="#3E3A39" stroke-width="2"/>`;
+      nearSetStatus('已定位並放大到你的位置，可以雙指縮放、單指拖曳；點類別搜尋附近店家。'); nearCenterMe();
+    } else {
+      nearMe = null; me.innerHTML = '';
+      const n = (NAV_LOCATIONS || [])[0]; const km = n ? Math.round(nearDist(nearPos, n)) : null;
+      nearSetStatus('已定位，但你目前不在沖繩範圍內' + (km ? '（距離那霸約 ' + km + ' 公里）' : '') + '，地圖只顯示全島。');
+    }
+    const list = (NAV_LOCATIONS || []).filter(l => Number.isFinite(l.lat)).map(l => ({ l, d: nearDist(nearPos, l) })).sort((a, b) => a.d - b.d).slice(0, 3);
+    document.getElementById('near-nearest-card').style.display = inMap ? 'block' : 'none';
+    document.getElementById('near-nearest').innerHTML = list.map(o => `<div><b>${o.l.num || ''}. ${escapeHtml(o.l.name)}</b> <span class="text-xs text-muted">約 ${o.d < 1 ? Math.round(o.d * 1000) + ' 公尺' : o.d.toFixed(1) + ' 公里'}</span></div>`).join('');
+    if (nearCat !== null) nearShowResults();
+  }, err => {
+    nearSetStatus(err.code === 1 ? '沒有定位權限。請在瀏覽器或手機設定允許定位；或直接點類別，由地圖 App 用你目前位置搜尋。' : '暫時抓不到位置，請稍後再試；也可以直接點類別搜尋。');
+  }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
+}
+
+/* ===== 詳細地圖（地理院タイル，可離線） ===== */
+let TILE_Z14 = [], nearModeCur = 'tile', mapModeCur = 'tile', NM = null, MM = null;
+const TILE_URL = (z, x, y) => `https://cyberjapandata.gsi.go.jp/xyz/std/${z}/${x}/${y}.png`;
+const TILE_CACHE = 'okinawa-tiles-v1', TM_MINZ = 7, TM_MAXZ = 19;
+const TD = { cancel: false, running: false };
+const tmWorld = (lat, lng, z) => { const n = 256 * 2 ** z, s = Math.sin(lat * Math.PI / 180); return { x: (lng + 180) / 360 * n, y: (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n }; };
+const tmLL = (x, y, z) => { const n = 256 * 2 ** z; return { lng: x / n * 360 - 180, lat: Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI }; };
+class TileView {
+  constructor(o) {
+    this.el = document.getElementById(o.el); this.tiles = document.getElementById(o.tiles); this.markEl = document.getElementById(o.marks);
+    this.svg = document.getElementById(o.svg); this.msgEl = document.getElementById(o.msg); this.onTap = o.onTap || null;
+    this.lat = 26.5; this.lng = 127.98; this.z = 9.4; this.imgs = new Map(); this.marks = new Map(); this.lines = new Map(); this.raf = 0; this._fit = null;
+    this.bind(); if (window.ResizeObserver) new ResizeObserver(() => this.render()).observe(this.el); this.render();
+  }
+  bind() {
+    const el = this.el, ptrs = new Map(); let g = null, tap = null;
+    const rect = () => el.getBoundingClientRect();
+    const mid = () => { const v = [...ptrs.values()]; return { x: (v[0].x + v[1].x) / 2, y: (v[0].y + v[1].y) / 2, d: Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y) || 1 }; };
+    const under = (mx, my) => { const r = rect(), c = tmWorld(this.lat, this.lng, this.z); return tmLL(c.x - r.width / 2 + (mx - r.left), c.y - r.height / 2 + (my - r.top), this.z); };
+    const pin = (ll, mx, my, z) => { const r = rect(), a = tmWorld(ll.lat, ll.lng, z), c = tmLL(a.x - (mx - r.left) + r.width / 2, a.y - (my - r.top) + r.height / 2, z); this.lat = Math.max(-80, Math.min(80, c.lat)); this.lng = c.lng; this.z = z; };
+    const start = () => {
+      if (ptrs.size === 1) { const p = [...ptrs.values()][0]; g = { mode: 'pan', px: p.x, py: p.y, c0: tmWorld(this.lat, this.lng, this.z) }; }
+      else if (ptrs.size >= 2) { const m = mid(); g = { mode: 'pinch', d0: m.d, z0: this.z, anchor: under(m.x, m.y) }; }
+      else g = null;
+    };
+    el.addEventListener('pointerdown', e => { ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); tap = ptrs.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; try { el.setPointerCapture(e.pointerId); } catch (_) {} start(); });
+    el.addEventListener('pointermove', e => {
+      if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (!g) return;
+      if (g.mode === 'pan' && ptrs.size === 1) {
+        const p = ptrs.get(e.pointerId), c = tmLL(g.c0.x - (p.x - g.px), g.c0.y - (p.y - g.py), this.z); this.lat = Math.max(-80, Math.min(80, c.lat)); this.lng = c.lng;
+      } else if (g.mode === 'pinch' && ptrs.size >= 2) {
+        const m = mid(); pin(g.anchor, m.x, m.y, Math.min(TM_MAXZ, Math.max(TM_MINZ, g.z0 + Math.log2(m.d / g.d0))));
+      }
+      this.render();
+    });
+    el.addEventListener('pointerup', e => {
+      if (tap && this.onTap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 8 && performance.now() - tap.t < 500) {
+        const t = document.elementFromPoint(e.clientX, e.clientY), m = t && t.closest ? t.closest('.tm-mark.tap') : null; if (m) this.onTap(m.dataset.id);
+      }
+      tap = null;
+    });
+    const end = e => { ptrs.delete(e.pointerId); start(); };
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => el.addEventListener(ev, end));
+    const zoomAt = (mx, my, dz) => { pin(under(mx, my), mx, my, Math.min(TM_MAXZ, Math.max(TM_MINZ, this.z + dz))); this.render(); };
+    el.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 0.5 : -0.5); }, { passive: false });
+    el.addEventListener('dblclick', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, 1); });
+  }
+  setView(lat, lng, z) { this.lat = lat; this.lng = lng; this.z = Math.min(TM_MAXZ, Math.max(TM_MINZ, z)); this.render(); }
+  zoomBy(dz) { this.z = Math.min(TM_MAXZ, Math.max(TM_MINZ, this.z + dz)); this.render(); }
+  fit(pts, pad) {
+    pts = (pts || []).filter(p => Number.isFinite(p.lat)); if (!pts.length) return; pad = pad || 40;
+    const W = this.el.clientWidth, H = this.el.clientHeight; if (!W || !H) { this._fit = { pts, pad }; return; }
+    const la = pts.map(p => p.lat), lo = pts.map(p => p.lng), a = [Math.max(...la), Math.min(...lo)], b = [Math.min(...la), Math.max(...lo)];
+    let z = TM_MINZ; for (let t = 18; t >= TM_MINZ; t -= 0.25) { const w0 = tmWorld(a[0], a[1], t), w1 = tmWorld(b[0], b[1], t); if (w1.x - w0.x <= W - 2 * pad && w1.y - w0.y <= H - 2 * pad) { z = t; break; } }
+    const w0 = tmWorld(a[0], a[1], z), w1 = tmWorld(b[0], b[1], z), c = tmLL((w0.x + w1.x) / 2, (w0.y + w1.y) / 2, z);
+    this.lat = c.lat; this.lng = c.lng; this.z = z; this.render();
+  }
+  mark(id, lat, lng, html, title, tap) {
+    let m = this.marks.get(id);
+    if (!m) { const e = document.createElement('div'); e.className = 'tm-mark'; e.dataset.id = id; this.markEl.appendChild(e); m = { el: e }; this.marks.set(id, m); }
+    m.lat = lat; m.lng = lng; m.el.innerHTML = html; m.el.classList.toggle('tap', !!tap); if (title) m.el.title = title; this.render();
+  }
+  unmark(prefix) { this.marks.forEach((m, k) => { if (k.startsWith(prefix)) { m.el.remove(); this.marks.delete(k); } }); }
+  line(id, pts, color, dash, op) {
+    if (!this.svg) return; let l = this.lines.get(id);
+    if (!l) { const e = document.createElementNS('http://www.w3.org/2000/svg', 'polyline'); e.setAttribute('fill', 'none'); e.setAttribute('stroke-linecap', 'round'); e.setAttribute('stroke-linejoin', 'round'); this.svg.appendChild(e); l = { el: e }; this.lines.set(id, l); }
+    l.pts = pts; l.el.setAttribute('stroke', color); l.el.setAttribute('stroke-width', '4'); if (dash) l.el.setAttribute('stroke-dasharray', dash); l.el.setAttribute('opacity', op || 0.8); this.render();
+  }
+  unline(prefix) { this.lines.forEach((l, k) => { if (k.startsWith(prefix)) { l.el.remove(); this.lines.delete(k); } }); }
+  msg(t) { if (!this.msgEl) return; this.msgEl.textContent = t || ''; this.msgEl.style.display = t ? 'block' : 'none'; }
+  render() { if (this.raf) return; this.raf = requestAnimationFrame(() => { this.raf = 0; this.draw(); }); }
+  draw() {
+    const el = this.el, W = el.clientWidth, H = el.clientHeight; if (!W || !H) return;
+    if (this._fit) { const f = this._fit; this._fit = null; this.fit(f.pts, f.pad); return; }
+    const z = this.z, c = tmWorld(this.lat, this.lng, z);
+    const Z = Math.min(18, Math.max(TM_MINZ, Math.round(z))), ts = 256 * 2 ** (z - Z), L = c.x - W / 2, T = c.y - H / 2, n = 2 ** Z;
+    const x0 = Math.floor(L / ts), x1 = Math.floor((L + W) / ts), y0 = Math.max(0, Math.floor(T / ts)), y1 = Math.min(n - 1, Math.floor((T + H) / ts));
+    const need = new Set(); let allOk = true;
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+      if (tx < 0 || tx >= n) continue; const key = Z + '/' + tx + '/' + ty; need.add(key);
+      let img = this.imgs.get(key);
+      if (!img) { img = new Image(); img.className = 'tt'; img.draggable = false; img.alt = ''; this.tiles.appendChild(img); this.imgs.set(key, img); this.load(img, Z, tx, ty); }
+      if (!img._ok) allOk = false;
+    }
+    for (const [key, img] of this.imgs) {
+      const [iz, ix, iy] = key.split('/').map(Number), sc = 256 * 2 ** (z - iz);
+      if (!need.has(key) && (allOk || this.imgs.size > 160)) { if (img._u) URL.revokeObjectURL(img._u); img.remove(); this.imgs.delete(key); continue; }
+      img.style.zIndex = need.has(key) ? 2 : 1; img.style.width = img.style.height = (sc + 0.6) + 'px'; img.style.transform = `translate3d(${ix * sc - L}px,${iy * sc - T}px,0)`;
+    }
+    this.marks.forEach(m => { const p = tmWorld(m.lat, m.lng, z); m.el.style.transform = `translate3d(${p.x - L}px,${p.y - T}px,0)`; });
+    this.lines.forEach(l => { l.el.setAttribute('points', l.pts.map(p => { const w = tmWorld(p.lat, p.lng, z); return (w.x - L).toFixed(1) + ',' + (w.y - T).toFixed(1); }).join(' ')); });
+  }
+  async load(img, Z, x, y) {
+    const url = TILE_URL(Z, x, y), done = ok => { img._ok = true; if (ok) this.msg(''); this.render(); };
+    const show = blob => { if (!img.isConnected) return; img._u = URL.createObjectURL(blob); img.onload = () => done(true); img.src = img._u; };
+    try {
+      if (!('caches' in window)) throw 0;
+      const c = await caches.open(TILE_CACHE), hit = await c.match(url);
+      if (hit) { show(await hit.blob()); return; }
+      if (!navigator.onLine) { done(false); this.msg('這個區域沒有離線地圖。請連上網路，或先到「攻略 → 找附近」下載離線詳細地圖。'); return; }
+      const r = await fetch(url, { mode: 'cors' });
+      if (r.status === 404) { done(false); return; }
+      if (!r.ok) throw 0;
+      c.put(url, r.clone()).catch(() => {}); show(await r.blob());
+    } catch (e) {
+      if (img.isConnected && navigator.onLine) { img.onload = () => done(true); img.onerror = () => done(false); img.src = url; }
+      else done(false);
+    }
+  }
+}
+/* --- 找附近的地圖 --- */
+function tmInit() {
+  if (NM) return;
+  NM = new TileView({ el: 'tile-map', tiles: 'tm-tiles', marks: 'tm-marks', svg: 'tm-svg', msg: 'tm-msg' });
+  (NAV_LOCATIONS || []).filter(p => Number.isFinite(p.lat)).forEach(p => NM.mark('nav' + p.num, p.lat, p.lng, `<span class="tm-pin">${p.num || ''}</span>`, p.name));
+}
+const tmSetView = (a, b, c) => NM && NM.setView(a, b, c), tmZoomBy = d => NM && NM.zoomBy(d);
+const tmMark = (...a) => NM && NM.mark(...a), tmUnmark = p => NM && NM.unmark(p), tmRender = () => NM && NM.render();
+function nearMode(m) {
+  nearModeCur = m;
+  document.getElementById('tile-map').style.display = m === 'tile' ? 'block' : 'none';
+  document.getElementById('near-svg').style.display = m === 'svg' ? 'block' : 'none';
+  document.getElementById('nm-tile').className = 'btn ' + (m === 'tile' ? 'btn-gold' : 'btn-soft');
+  document.getElementById('nm-svg').className = 'btn ' + (m === 'svg' ? 'btn-gold' : 'btn-soft');
+  if (m === 'tile') tmRender(); else nearApply();
+}
+/* --- 主「地圖」分頁：MapLibre GL + PMTiles 繁中離線向量地圖 + OSRM 真實道路 --- */
+const PM_DB = 'okinawa_pmtiles_db', PM_STORE = 'files', PM_KEY = 'okinawa.pmtiles';
+const PM_URL = './okinawa.pmtiles';
+let mlMap = null, mlReady = false, mlMarkers = [], mlProtocol = null, mlInitPromise = null;
+
+function idbOpen() {
+  return new Promise((res, rej) => {
+    const req = indexedDB.open(PM_DB, 1);
+    req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(PM_STORE)) req.result.createObjectStore(PM_STORE); };
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+}
+async function idbGet(key) {
+  const db = await idbOpen();
+  return new Promise((res, rej) => {
+    const req = db.transaction(PM_STORE).objectStore(PM_STORE).get(key);
+    req.onsuccess = () => res(req.result || null);
+    req.onerror = () => rej(req.error);
+  });
+}
+async function idbPut(key, val) {
+  const db = await idbOpen();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(PM_STORE, 'readwrite');
+    tx.objectStore(PM_STORE).put(val, key);
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+  });
+}
+
+async function downloadOkinawaPmtiles() {
+  const st = document.getElementById('pm-status'), bar = document.getElementById('pm-bar'), btn = document.getElementById('pm-dl-btn');
+  if (!navigator.onLine) { showToast('目前無網路，請連上 Wi-Fi 再下載'); return; }
+  if (btn) btn.disabled = true;
+  if (st) st.textContent = '正在下載沖繩繁中向量地圖 (okinawa.pmtiles)…';
+  try {
+    const res = await fetch(PM_URL);
+    if (!res.ok) throw new Error('找不到 okinawa.pmtiles（請確認已上傳至同資料夾，HTTP ' + res.status + '）');
+    const total = Number(res.headers.get('content-length')) || 0;
+    const reader = res.body && res.body.getReader ? res.body.getReader() : null;
+    let blob;
+    if (reader) {
+      const chunks = [];
+      let loaded = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        loaded += value.length;
+        if (total && bar) bar.style.width = Math.round(loaded / total * 100) + '%';
+        if (st) st.textContent = `下載中 ${(loaded / 1048576).toFixed(1)} MB` + (total ? ` / ${(total / 1048576).toFixed(1)} MB` : '');
+      }
+      blob = new Blob(chunks);
+    } else {
+      blob = await res.blob();
+    }
+    await idbPut(PM_KEY, blob);
+    if (bar) bar.style.width = '100%';
+    if (st) st.textContent = `✅ 已儲存離線繁中地圖（${(blob.size / 1048576).toFixed(1)} MB），斷網可用！`;
+    showToast('離線繁中地圖下載完成！');
+    if (mlMap) { mlMap.remove(); mlMap = null; mlReady = false; mlInitPromise = null; }
+    await initMapLibre();
+    renderNavMapAndList();
+  } catch (e) {
+    if (st) st.textContent = '❌ 下載失敗：' + (e.message || e);
+    showToast('下載失敗，請檢查 okinawa.pmtiles');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function initMapLibre() {
+  if (mlMap) return mlMap;
+  if (mlInitPromise) return mlInitPromise;
+  mlInitPromise = (async () => {
+    const container = document.getElementById('map-tile');
+    const st = document.getElementById('pm-status');
+    if (typeof maplibregl === 'undefined' || typeof pmtiles === 'undefined' || typeof basemaps === 'undefined') {
+      if (st) st.textContent = '⚠️ 離線中且尚未快取 MapLibre 元件，請切換上方「🧭 示意圖」檢視。';
+      mlInitPromise = null;
+      return null;
+    }
+    container.innerHTML = '';
+    if (!mlProtocol) {
+      mlProtocol = new pmtiles.Protocol();
+      maplibregl.addProtocol('pmtiles', mlProtocol.tile);
+    }
+    const savedBlob = await idbGet(PM_KEY).catch(() => null);
+    let pmtilesUrl = `pmtiles://${PM_URL}`;
+    if (savedBlob) {
+      const fileSource = new pmtiles.FileSource(savedBlob);
+      const p = new pmtiles.PMTiles(fileSource);
+      mlProtocol.add(p);
+      pmtilesUrl = `pmtiles://${p.source.getKey()}`;
+      if (st) st.textContent = `✅ 使用手機離線繁中地圖（${(savedBlob.size / 1048576).toFixed(1)} MB）`;
+      const bar = document.getElementById('pm-bar');
+      if (bar) bar.style.width = '100%';
+    } else {
+      if (st) st.textContent = '目前為線上模式，出發前請按「下載離線繁中地圖」存到手機。';
+    }
+    mlMap = new maplibregl.Map({
+      container: 'map-tile',
+      center: [127.92, 26.50],
+      zoom: 9.2,
+      minZoom: 8,
+      maxZoom: 18,
+      localIdeographFontFamily: "'PingFang TC', 'Hiragino Sans', 'Microsoft JhengHei', sans-serif",
+      style: {
+        version: 8,
+        glyphs: 'https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf',
+        sources: {
+          protomaps: { type: 'vector', url: pmtilesUrl, attribution: '© OpenStreetMap' }
+        },
+        layers: basemaps.layers('protomaps', basemaps.namedFlavor('light'), { lang: 'zh-Hant' })
+      }
+    });
+    mlMap.on('load', () => {
+      mlReady = true;
+      mlMap.addSource('trip-routes', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      mlMap.addLayer({
+        id: 'trip-routes-line',
+        type: 'line',
+        source: 'trip-routes',
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: {
+          'line-color': ['get', 'color'],
+          'line-width': 4.2,
+          'line-dasharray': [2, 1.5],
+          'line-opacity': ['get', 'opacity']
+        }
+      });
+      renderNavMapAndList();
+      mapFitTile();
+    });
+    return mlMap;
+  })();
+  return mlInitPromise;
+}
+
+function getDayPointsWithCoords(day) {
+  const navById = Object.fromEntries((NAV_LOCATIONS || []).map(l => [l.id, l]));
+  const items = (appData.itinerary && appData.itinerary[day]) || [];
+  const raw = [];
+  items.forEach(it => {
+    if (Number.isFinite(it.lat) && Number.isFinite(it.lng)) {
+      raw.push({ id: it.id, name: it.title, lat: it.lat, lng: it.lng, day });
+    } else if (it.navId && navById[it.navId]) {
+      const n = navById[it.navId];
+      raw.push({ id: n.id, name: n.name, lat: n.lat, lng: n.lng, day });
+    }
+  });
+  // 移除連續重複座標（避免 OSRM 出現零距離路段）
+  const pts = [];
+  raw.forEach(p => {
+    const prev = pts[pts.length - 1];
+    if (!prev || Math.abs(prev.lat - p.lat) > 1e-5 || Math.abs(prev.lng - p.lng) > 1e-5) pts.push(p);
+  });
+  if (pts.length >= 2) return pts;
+  const fallback = (NAV_LOCATIONS || []).filter(l => l.day === day);
+  return fallback;
+}
+
+function mapFitTile() {
+  if (!mlMap || !mlReady) return;
+  const allLocs = getActiveNavLocations();
+  const pts = currentNavFilter === 'all' ? allLocs : allLocs.filter(l => l.day === currentNavFilter);
+  if (!pts.length) return;
+  const bounds = new maplibregl.LngLatBounds();
+  pts.forEach(p => bounds.extend([p.lng, p.lat]));
+  mlMap.fitBounds(bounds, { padding: 48, maxZoom: 14, duration: 400 });
+}
+
+function mapMode(m) {
+  mapModeCur = m;
+  document.getElementById('map-tile').style.display = m === 'tile' ? 'block' : 'none';
+  document.getElementById('map-viewport').style.display = m === 'svg' ? '' : 'none';
+  document.getElementById('mm-tile').className = 'btn ' + (m === 'tile' ? 'btn-gold' : 'btn-soft');
+  document.getElementById('mm-svg').className = 'btn ' + (m === 'svg' ? 'btn-gold' : 'btn-soft');
+  if (m === 'tile') {
+    initMapLibre().then(() => { if (mlMap) { mlMap.resize(); mapFitTile(); } });
+  } else {
+    resetMapView();
+  }
+}
+
+function mapTileUpdate(filtered, daysToDraw) {
+  if (!mlMap) { initMapLibre(); return; }
+  if (!mlReady) return;
+  const features = daysToDraw.map(d => {
+    const realPts = appData.routes && appData.routes[d];
+    const pts = (realPts && realPts.length > 1) ? realPts : getDayPointsWithCoords(d);
+    if (!pts || pts.length < 2) return null;
+    return {
+      type: 'Feature',
+      properties: { color: getDayColor(d), opacity: currentNavFilter === 'all' ? 0.72 : 0.95 },
+      geometry: { type: 'LineString', coordinates: pts.map(p => [p.lng, p.lat]) }
+    };
+  }).filter(Boolean);
+  const src = mlMap.getSource('trip-routes');
+  if (src) src.setData({ type: 'FeatureCollection', features });
+
+  mlMarkers.forEach(m => m.remove());
+  mlMarkers = filtered.map(loc => {
+    const el = document.createElement('div');
+    el.className = `tm-pin big${selectedPinId === loc.id ? ' sel' : ''}`;
+    el.style.background = getDayColor(loc.day);
+    el.style.cursor = 'pointer';
+    el.textContent = loc.num;
+    el.title = loc.name;
+    el.onclick = e => { e.stopPropagation(); selectNavPin(loc.id, true); };
+    return new maplibregl.Marker({ element: el }).setLngLat([loc.lng, loc.lat]).addTo(mlMap);
+  });
+}
+
+async function recalcRealRoutes() {
+  if (!navigator.onLine) { showToast('重算路線需要網路連線'); return; }
+  const btn = document.getElementById('route-recalc-btn');
+  if (btn) btn.disabled = true;
+  showToast('正在計算三天真實道路軌跡…');
+  try {
+    const newRoutes = {};
+    for (const day of [1, 2, 3]) {
+      const pts = getDayPointsWithCoords(day);
+      if (pts.length < 2) { newRoutes[day] = []; continue; }
+      const coordStr = pts.map(p => `${p.lng},${p.lat}`).join(';');
+      const url = `https://router.project-osrm.org/route/v1/driving/${coordStr}?overview=simplified&geometries=geojson`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('OSRM 服務暫時無法連線 (HTTP ' + res.status + ')');
+      const json = await res.json();
+      const coords = (json.routes && json.routes[0] && json.routes[0].geometry && json.routes[0].geometry.coordinates) || [];
+      newRoutes[day] = coords.map(([lng, lat]) => ({ lat: +lat.toFixed(5), lng: +lng.toFixed(5) }));
+    }
+    appData.routes = newRoutes;
+    saveData();
+    renderNavMapAndList();
+    showToast('✅ 真實道路軌跡已更新！記得去後台同步至 GitHub');
+  } catch (e) {
+    showToast('❌ 路線計算失敗：' + (e.message || e));
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+/* --- 離線下載 --- */
+const tileXY = (lat, lng, z) => { const w = tmWorld(lat, lng, z); return { x: Math.floor(w.x / 256), y: Math.floor(w.y / 256) }; };
+function tmPlan() {
+  const set = new Map(), add = (z, x, y) => set.set(z + '/' + x + '/' + y, [z, x, y]);
+  if (document.getElementById('tdl-island').checked) {
+    for (let i = 0; i + 1 < TILE_Z14.length; i += 2) {
+      const x = TILE_Z14[i], y = TILE_Z14[i + 1];
+      for (let z = 8; z <= 14; z++) add(z, x >> (14 - z), y >> (14 - z));
+      for (let dx = 0; dx < 2; dx++) for (let dy = 0; dy < 2; dy++) add(15, 2 * x + dx, 2 * y + dy);
+    }
+  }
+  if (document.getElementById('tdl-spots').checked) {
+    [[16, 1.6], [17, 1.0], [18, 0.5]].forEach(([z, r]) => (NAV_LOCATIONS || []).filter(p => Number.isFinite(p.lat)).forEach(p => {
+      const c = tileXY(p.lat, p.lng, z), km = 40075 * Math.cos(26.5 * Math.PI / 180) / 2 ** z, sp = Math.ceil(r / km) + 1;
+      for (let x = c.x - sp; x <= c.x + sp; x++) for (let y = c.y - sp; y <= c.y + sp; y++) {
+        const q = tmLL((x + .5) * 256, (y + .5) * 256, z);
+        if (nearDist({ lat: p.lat, lng: p.lng }, { lat: q.lat, lng: q.lng }) <= r + km * 0.7) add(z, x, y);
+      }
+    }));
+  }
+  return [...set.values()];
+}
+function tileEstimate() {
+  const el = document.getElementById('tdl-est'); if (!el) return;
+  if (!TILE_Z14.length && document.getElementById('tdl-island').checked) { el.textContent = '尚未載入全島範圍資料，請確認 trip_data.json 已更新。'; return; }
+  const n = tmPlan().length; el.textContent = n ? `約 ${n.toLocaleString()} 張圖磚，預估約 ${Math.round(n * 14 / 1024)} MB（實際以下載結果為準）。` : '請至少勾選一項。';
+}
+async function tileCacheStatus() {
+  const st = document.getElementById('tdl-status'); if (!st || TD.running || !('caches' in window)) return;
+  try {
+    const c = await caches.open(TILE_CACHE), n = (await c.keys()).length;
+    let mb = ''; if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); if (e.usage) mb = `（本機總使用約 ${Math.round(e.usage / 1048576)} MB）`; }
+    st.textContent = n ? `手機裡已有 ${n.toLocaleString()} 張離線圖磚 ${mb}` : '尚未下載離線地圖。';
+  } catch (e) { st.textContent = ''; }
+}
+function tileCancel() { TD.cancel = true; }
+async function tileDownload() {
+  const st = document.getElementById('tdl-status'), bar = document.getElementById('tdl-bar'), btn = document.getElementById('tdl-go');
+  if (TD.running) return;
+  if (!('caches' in window)) { st.textContent = '這個瀏覽器不支援離線儲存。'; return; }
+  if (!navigator.onLine) { st.textContent = '目前沒有網路，請連上網路後再下載。'; return; }
+  const plan = tmPlan(); if (!plan.length) { st.textContent = '請至少勾選一項。'; return; }
+  TD.running = true; TD.cancel = false; btn.disabled = true;
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (_) {}
+  const cache = await caches.open(TILE_CACHE); let i = 0, done = 0, bytes = 0, fail = 0;
+  const upd = () => { bar.style.width = Math.round(done / plan.length * 100) + '%'; st.textContent = `下載中 ${done.toLocaleString()} / ${plan.length.toLocaleString()}（${(bytes / 1048576).toFixed(1)} MB${fail ? '，失敗 ' + fail : ''}）`; };
+  const worker = async () => {
+    while (!TD.cancel) {
+      const k = i++; if (k >= plan.length) return; const [z, x, y] = plan[k], url = TILE_URL(z, x, y);
+      try {
+        if (!(await cache.match(url))) { const r = await fetch(url, { mode: 'cors' }); if (r.ok) { bytes += (await r.clone().blob()).size; await cache.put(url, r); } else if (r.status !== 404) fail++; }
+      } catch (e) { fail++; }
+      done++; if (done % 10 === 0 || done === plan.length) upd();
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  TD.running = false; btn.disabled = false; upd();
+  st.textContent = (TD.cancel ? '已停止。' : fail ? `完成，但有 ${fail} 張失敗，可再按一次下載補齊。` : '下載完成。') + ' ';
+  await tileCacheStatus(); tmRender(); MM && MM.render();
+}
+let tileClearArm = false;
+async function tileClear() {
+  const b = document.getElementById('tdl-clear');
+  if (!tileClearArm) { tileClearArm = true; b.textContent = '再按一次確認'; setTimeout(() => { tileClearArm = false; b.textContent = '🗑 刪除'; }, 4000); return; }
+  tileClearArm = false; b.textContent = '🗑 刪除'; try { await caches.delete(TILE_CACHE); } catch (e) {}
+  document.getElementById('tdl-bar').style.width = '0%'; tileCacheStatus();
+}
+
+function switchGuideTab(name, btnEl) {
+  btnEl.parentElement.querySelectorAll('.sub-tab-btn').forEach(b => b.classList.remove('active'));
+  btnEl.classList.add('active');
+  document.querySelectorAll('#tab-guide .sub-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('guide-' + name).classList.add('active');
+  if (name === 'near') { nearInit(); tmRender(); }
+}
+
+function previewMenuPhoto(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const img = document.getElementById('menu-photo-preview');
+  const reader = new FileReader();
+  reader.onload = e => { img.src = e.target.result; img.style.display = 'inline-block'; };
+  reader.readAsDataURL(file);
+}
+
+function filterDictCat(cat, btnEl) {
+  currentDictCat = cat;
+  document.querySelectorAll('#dict-cat-pills .pill').forEach(p => p.classList.remove('active'));
+  btnEl.classList.add('active');
+  renderDict();
+}
+
+function renderDict() {
+  const q = (document.getElementById('dict-search').value || '').trim().toLowerCase();
+  const filtered = MENU_DICT.filter(i => (currentDictCat === 'all' || i.cat === currentDictCat) && (!q || i.jp.toLowerCase().includes(q) || i.zh.toLowerCase().includes(q)));
+  const el = document.getElementById('dict-list');
+  el.innerHTML = filtered.length === 0
+    ? `<div class="text-center text-muted text-sm" style="padding:16px;">找不到符合的菜單詞彙</div>`
+    : filtered.map(i => `<div class="dict-card"><div><div class="font-bold text-sm" style="color:var(--ocean-deep);">${i.jp}</div><div class="text-xs">${i.zh}</div></div><span class="text-xs" style="background:var(--bg-sand); padding:3px 7px; border-radius:6px; color:var(--text-muted); flex-shrink:0;">${i.cat}</span></div>`).join('');
+}
+
+function renderSouvenirs() {
+  let done = 0;
+  document.getElementById('souvenir-list').innerHTML = SOUVENIR_ITEMS.map(item => {
+    const checked = !!appData.souvenirs[item.id];
+    if (checked) done++;
+    return `<label class="check-row ${checked ? 'checked' : ''}"><input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSouvenir('${item.id}')"><div class="check-text"><div class="font-semibold text-sm">${item.name}</div><div class="text-xs text-muted">${item.note}</div></div></label>`;
+  }).join('');
+  document.getElementById('souvenir-count').textContent = `已買 ${done} / ${SOUVENIR_ITEMS.length}`;
+}
+
+function toggleSouvenir(id) {
+  appData.souvenirs[id] = !appData.souvenirs[id];
+  saveData();
+  renderSouvenirs();
+}
+
+function renderBackupAndGourmet() {
+  document.getElementById('rainy-list').innerHTML = RAINY_BACKUPS.map(b =>
+    `<span style="background:var(--lagoon-light); color:var(--ocean-deep); padding:5px 10px; border-radius:8px; font-size:12.5px; font-weight:700;">${b}</span>`
+  ).join('');
+  document.getElementById('gourmet-list').innerHTML = EXTRA_GOURMET.map(g =>
+    `<div style="padding-bottom:7px; border-bottom:1px dashed #E2E8F0;"><div class="font-bold" style="color:var(--ocean-deep);">${g.name}</div><div class="text-xs text-muted">${g.desc}</div></div>`
+  ).join('');
+}
+
+function filterSpotRegion(reg, btnEl) {
+  currentSpotRegion = reg;
+  btnEl.parentElement.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  btnEl.classList.add('active');
+  renderSpots();
+}
+
+function renderSpots() {
+  const q = (document.getElementById('spots-search').value || '').trim().toLowerCase();
+  const filtered = ALL_SPOTS.filter(s => (currentSpotRegion === 'all' || s.region === currentSpotRegion) && (!q || s.name.toLowerCase().includes(q) || s.desc.toLowerCase().includes(q) || s.cat.toLowerCase().includes(q)));
+  document.getElementById('spots-list').innerHTML = filtered.length === 0
+    ? `<div class="text-center text-muted text-sm" style="padding:16px;">找不到符合的景點</div>`
+    : filtered.map(s => `<div class="card" style="padding:12px 14px; margin-bottom:9px;"><div class="flex items-center justify-between"><span class="font-bold text-sm" style="color:var(--ocean-deep);">${s.name}</span><span class="text-xs" style="background:var(--lagoon-light); color:var(--ocean-deep); padding:2px 7px; border-radius:6px; font-weight:700;">${s.region}・${s.cat}</span></div><div class="text-xs text-muted mt-2">${s.desc}</div></div>`).join('');
+}
+
+/* =========================================================
+   TAB 5: LOCAL ADMIN BACKEND (CRUD + BACKUP/RESTORE)
+   ========================================================= */
+function switchAdminTab(name, btnEl) {
+  document.querySelectorAll('#admin-sub-tabs .sub-tab-btn').forEach(b => b.classList.remove('active'));
+  btnEl.classList.add('active');
+  document.querySelectorAll('#tab-admin .sub-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('admin-' + name).classList.add('active');
+
+  if (name === 'pretrip') renderAdminPretrip();
+  if (name === 'flight') populateFlightForm();
+  if (name === 'stay') populateStayForms();
+  if (name === 'itinerary') renderAdminItinerary();
+  if (name === 'backup') loadGhConfig();
+}
+
+// 1. Pre-trip CRUD
+function renderAdminPretrip() {
+  const el = document.getElementById('admin-pretrip-list');
+  if (appData.pretrip.length === 0) {
+    el.innerHTML = `<div class="text-xs text-muted">目前沒有待辦項目</div>`;
+    return;
+  }
+  el.innerHTML = appData.pretrip.map(item => `
+    <div class="flex items-center gap-2 mb-2">
+      <input type="text" class="form-input" value="${escapeAttr(item.label)}" onchange="updatePretripLabel('${item.id}', this.value)">
+      <button class="btn btn-danger btn-sm" style="flex-shrink:0;" onclick="deletePretripItem('${item.id}')">刪除</button>
+    </div>
+  `).join('');
+}
+
+function addPretripItem() {
+  const input = document.getElementById('new-pretrip-input');
+  const val = input.value.trim();
+  if (!val) { showToast('請輸入待辦項目名稱'); return; }
+  appData.pretrip.push({ id: 'pt-' + Date.now(), label: val, done: false });
+  input.value = '';
+  saveData();
+  renderAdminPretrip();
+  renderPretrip();
+  showToast('已新增行前待辦');
+}
+
+function updatePretripLabel(id, newVal) {
+  const item = appData.pretrip.find(i => i.id === id);
+  if (item && newVal.trim()) {
+    item.label = newVal.trim();
+    saveData();
+    renderPretrip();
+    showToast('已更新待辦內容');
+  }
+}
+
+function deletePretripItem(id) {
+  appData.pretrip = appData.pretrip.filter(i => i.id !== id);
+  saveData();
+  renderAdminPretrip();
+  renderPretrip();
+  showToast('已刪除待辦項目');
+}
+
+// 2. Flight Editor
+function populateFlightForm() {
+  const f = appData.flights;
+  document.getElementById('f-out-date').value = f.outbound.date;
+  document.getElementById('f-out-code').value = f.outbound.code;
+  document.getElementById('f-out-route').value = f.outbound.route;
+  document.getElementById('f-out-time').value = f.outbound.time;
+  document.getElementById('f-out-dur').value = f.outbound.dur;
+  document.getElementById('f-out-note').value = f.outbound.note || '';
+
+  document.getElementById('f-in-date').value = f.inbound.date;
+  document.getElementById('f-in-code').value = f.inbound.code;
+  document.getElementById('f-in-route').value = f.inbound.route;
+  document.getElementById('f-in-time').value = f.inbound.time;
+  document.getElementById('f-in-dur').value = f.inbound.dur;
+  document.getElementById('f-in-note').value = f.inbound.note || '';
+}
+
+function saveFlightForm() {
+  appData.flights.outbound = {
+    date: document.getElementById('f-out-date').value.trim(),
+    code: document.getElementById('f-out-code').value.trim(),
+    route: document.getElementById('f-out-route').value.trim(),
+    time: document.getElementById('f-out-time').value.trim(),
+    dur: document.getElementById('f-out-dur').value.trim(),
+    note: document.getElementById('f-out-note').value.trim()
+  };
+  appData.flights.inbound = {
+    date: document.getElementById('f-in-date').value.trim(),
+    code: document.getElementById('f-in-code').value.trim(),
+    route: document.getElementById('f-in-route').value.trim(),
+    time: document.getElementById('f-in-time').value.trim(),
+    dur: document.getElementById('f-in-dur').value.trim(),
+    note: document.getElementById('f-in-note').value.trim()
+  };
+  saveData();
+  renderFlightCard();
+  showToast('機票資訊已儲存並同步！');
+}
+
+// 3. Car & Hotel Editor
+function populateStayForms() {
+  const c = appData.car;
+  document.getElementById('c-company').value = c.company;
+  document.getElementById('c-resno').value = c.resNo;
+  document.getElementById('c-times').value = c.times;
+  document.getElementById('c-shuttle').value = c.shuttle;
+  document.getElementById('c-note').value = c.note;
+
+  const h = appData.hotel;
+  document.getElementById('h-name').value = h.name;
+  document.getElementById('h-room').value = h.room;
+  document.getElementById('h-price').value = h.price;
+  document.getElementById('h-breakfast').value = h.breakfast;
+}
+
+function saveCarForm() {
+  appData.car = {
+    company: document.getElementById('c-company').value.trim(),
+    resNo: document.getElementById('c-resno').value.trim(),
+    times: document.getElementById('c-times').value.trim(),
+    shuttle: document.getElementById('c-shuttle').value.trim(),
+    note: document.getElementById('c-note').value.trim()
+  };
+  saveData();
+  renderCarCard();
+  showToast('租車備忘已儲存！');
+}
+
+function saveHotelForm() {
+  appData.hotel = {
+    name: document.getElementById('h-name').value.trim(),
+    room: document.getElementById('h-room').value.trim(),
+    price: document.getElementById('h-price').value.trim(),
+    breakfast: document.getElementById('h-breakfast').value.trim()
+  };
+  saveData();
+  renderHotelCard();
+  showToast('住宿資訊已儲存！');
+}
+
+// 4. Daily Itinerary CRUD
+function switchAdminDay(day) {
+  currentAdminDay = day;
+  [1, 2, 3].forEach(d => document.getElementById('ad-day-' + d).classList.toggle('active', d === day));
+  cancelEditItinerary();
+  renderAdminItinerary();
+}
+
+function renderAdminItinerary() {
+  const list = appData.itinerary[currentAdminDay] || [];
+  const el = document.getElementById('admin-itinerary-list');
+  if (list.length === 0) {
+    el.innerHTML = `<div class="text-xs text-muted">目前沒有行程項目</div>`;
+    return;
+  }
+  el.innerHTML = list.map(item => `
+    <div style="padding:10px 0; border-bottom:1px dashed #E2E8F0; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <div>
+        <div class="text-xs font-bold" style="color:var(--lagoon);">${escapeHtml(item.time)} ${item.tag ? '・' + escapeHtml(item.tag) : ''}</div>
+        <div class="font-bold text-sm">${escapeHtml(item.title)}</div>
+      </div>
+      <div class="flex gap-1" style="flex-shrink:0;">
+        <button class="btn btn-soft btn-sm" onclick="startEditItinerary('${item.id}')">編輯</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteItineraryItem('${item.id}')">刪除</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function startEditItinerary(id) {
+  const item = (appData.itinerary[currentAdminDay] || []).find(i => i.id === id);
+  if (!item) return;
+  document.getElementById('it-edit-id').value = item.id;
+  document.getElementById('it-time').value = item.time;
+  document.getElementById('it-tag').value = item.tag || '';
+  document.getElementById('it-title').value = item.title;
+  document.getElementById('it-desc').value = item.desc;
+  document.getElementById('it-tip').value = item.tip || '';
+  const navRef = item.navId ? (NAV_LOCATIONS || []).find(l => l.id === item.navId) : null;
+  const latVal = Number.isFinite(item.lat) ? item.lat : (navRef ? navRef.lat : null);
+  const lngVal = Number.isFinite(item.lng) ? item.lng : (navRef ? navRef.lng : null);
+  document.getElementById('it-coords').value = (latVal != null && lngVal != null) ? `${latVal}, ${lngVal}` : '';
+  document.getElementById('itin-form-heading').textContent = '✎ 編輯行程項目';
+  document.getElementById('it-save-btn').textContent = '💾 儲存修改';
+  document.getElementById('it-cancel-btn').style.display = 'inline-flex';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function cancelEditItinerary() {
+  document.getElementById('it-edit-id').value = '';
+  document.getElementById('it-time').value = '';
+  document.getElementById('it-tag').value = '';
+  document.getElementById('it-title').value = '';
+  document.getElementById('it-desc').value = '';
+  document.getElementById('it-tip').value = '';
+  document.getElementById('it-coords').value = '';
+  document.getElementById('itin-form-heading').textContent = '➕ 新增行程項目';
+  document.getElementById('it-save-btn').textContent = '➕ 新增至行程';
+  document.getElementById('it-cancel-btn').style.display = 'none';
+}
+
+function saveItineraryItem() {
+  const editId = document.getElementById('it-edit-id').value;
+  const time = document.getElementById('it-time').value.trim() || '彈性時間';
+  const tag = document.getElementById('it-tag').value.trim();
+  const title = document.getElementById('it-title').value.trim();
+  const desc = document.getElementById('it-desc').value.trim();
+  const tip = document.getElementById('it-tip').value.trim();
+  const rawCoords = (document.getElementById('it-coords').value || '').trim();
+  const cm = rawCoords.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+  const lat = cm ? parseFloat(cm[1]) : undefined;
+  const lng = cm ? parseFloat(cm[2]) : undefined;
+
+  if (!title) { showToast('請輸入行程標題'); return; }
+
+  const list = appData.itinerary[currentAdminDay];
+  if (editId) {
+    const idx = list.findIndex(i => i.id === editId);
+    if (idx !== -1) {
+      const updated = { ...list[idx], time, tag, title, desc, tip };
+      if (lat !== undefined && lng !== undefined) {
+        const navRef = updated.navId ? (NAV_LOCATIONS || []).find(l => l.id === updated.navId) : null;
+        if (!navRef || Math.abs(navRef.lat - lat) > 1e-5 || Math.abs(navRef.lng - lng) > 1e-5) {
+          updated.lat = lat;
+          updated.lng = lng;
+          updated.navId = '';
+        }
+      } else {
+        delete updated.lat;
+        delete updated.lng;
+      }
+      list[idx] = updated;
+    }
+    showToast('行程項目已更新！');
+  } else {
+    const newItem = { id: `d${currentAdminDay}-${Date.now()}`, time, tag, title, desc, tip, navId: '', done: false };
+    if (lat !== undefined && lng !== undefined) { newItem.lat = lat; newItem.lng = lng; }
+    list.push(newItem);
+    showToast('已新增行程項目！');
+  }
+
+  saveData();
+  cancelEditItinerary();
+  renderAdminItinerary();
+  renderTimeline();
+  renderNavMapAndList();
+}
+
+function deleteItineraryItem(id) {
+  appData.itinerary[currentAdminDay] = appData.itinerary[currentAdminDay].filter(i => i.id !== id);
+  saveData();
+  renderAdminItinerary();
+  renderTimeline();
+  renderNavMapAndList();
+  showToast('已刪除該行程');
+}
+
+// 5. Backup & Restore
+function copyBackupJSON() {
+  const jsonStr = JSON.stringify(appData, null, 2);
+  copyText(jsonStr, '已複製 JSON 備份檔，可貼給旅伴或存於備忘錄');
+}
+
+function downloadBackupJSON() {
+  try {
+    const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'okinawa_trip_backup.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('已下載備份檔案');
+  } catch (e) {
+    showToast('下載失敗，請改用「複製 JSON」');
+  }
+}
+
+function importBackupJSON() {
+  const raw = document.getElementById('import-json-input').value.trim();
+  if (!raw) { showToast('請先貼上 JSON 設定檔內容'); return; }
+  try {
+    const parsed = JSON.parse(raw);
+    const nextApp = (parsed && parsed.schema === 2 && parsed.appData) ? parsed.appData : parsed;
+    if (!nextApp || !nextApp.itinerary || !nextApp.flights) throw new Error('Invalid format');
+    appData = Object.assign(getDefaultData(), nextApp);
+    saveData();
+    renderTripAll();
+    renderPack();
+    renderNavMapAndList();
+    renderSouvenirs();
+    document.getElementById('import-json-input').value = '';
+    showToast('設定檔還原成功！');
+  } catch (e) {
+    showToast('JSON 格式錯誤，請確認貼上內容完整');
+  }
+}
+
+function handleResetDefault() {
+  const btn = document.getElementById('reset-default-btn');
+  if (!resetConfirmStep) {
+    resetConfirmStep = true;
+    btn.textContent = '⚠️ 確定要還原？請再按一次確認';
+    setTimeout(() => {
+      resetConfirmStep = false;
+      btn.textContent = '還原為最後同步的雲端版本';
+    }, 4000);
+    return;
+  }
+  resetConfirmStep = false;
+  btn.textContent = '還原為最後同步的雲端版本';
+  appData = JSON.parse(JSON.stringify((cloudDoc && cloudDoc.appData) || getDefaultData()));
+  saveData();
+  renderTripAll();
+  renderSouvenirs();
+  renderAdminPretrip();
+  populateFlightForm();
+  populateStayForms();
+  renderAdminItinerary();
+  showToast('已還原為雲端版本');
+}
+
+/* =========================================================
+   GITHUB PRIVATE REPO ONE-CLICK CLOUD SYNC
+   ========================================================= */
+function utf8ToBase64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+function base64ToUtf8(b64) {
+  const cleaned = b64.replace(/\s/g, '');
+  const binary = atob(cleaned);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new TextDecoder('utf-8').decode(bytes);
+}
+
+function formatSyncTime(dateObj) {
+  const d = dateObj || new Date();
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+function setGhStatus(msg, type) {
+  const box = document.getElementById('gh-sync-status');
+  if (!box) return;
+  box.textContent = msg;
+  box.className = 'gh-status-box show ' + (type || 'info');
+}
+
+function getGhFormValues() {
+  return {
+    owner: (document.getElementById('gh-owner').value || '').trim(),
+    repo: (document.getElementById('gh-repo').value || '').trim(),
+    path: (document.getElementById('gh-path').value || 'trip_data.json').trim().replace(/^\/+/, ''),
+    branch: (document.getElementById('gh-branch').value || 'main').trim(),
+    token: (document.getElementById('gh-token').value || '').trim()
+  };
+}
+
+function loadGhConfig() {
+  try {
+    const raw = localStorage.getItem(GH_CONFIG_KEY);
+    if (!raw) return;
+    const cfg = JSON.parse(raw);
+    if (cfg.owner) document.getElementById('gh-owner').value = cfg.owner;
+    if (cfg.repo) document.getElementById('gh-repo').value = cfg.repo;
+    document.getElementById('gh-path').value = cfg.path || 'trip_data.json';
+    document.getElementById('gh-branch').value = cfg.branch || 'main';
+    if (cfg.token) document.getElementById('gh-token').value = cfg.token;
+    if (cfg.lastSync) {
+      setGhStatus(`🕒 上次同步時間：${cfg.lastSync}`, 'info');
+    }
+  } catch (e) {}
+}
+
+function saveGhConfig(silent) {
+  const vals = getGhFormValues();
+  try {
+    const prevRaw = localStorage.getItem(GH_CONFIG_KEY);
+    const prev = prevRaw ? JSON.parse(prevRaw) : {};
+    const next = { ...prev, ...vals };
+    localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(next));
+    if (!silent) {
+      showToast('GitHub 同步設定已儲存於本機');
+      setGhStatus('✅ 設定已儲存於本機瀏覽器（不會隨行程匯出）。', 'ok');
+    }
+  } catch (e) {
+    if (!silent) showToast('儲存設定失敗');
+  }
+}
+
+function updateGhLastSync(label) {
+  const ts = formatSyncTime(new Date());
+  try {
+    const prevRaw = localStorage.getItem(GH_CONFIG_KEY);
+    const prev = prevRaw ? JSON.parse(prevRaw) : getGhFormValues();
+    prev.lastSync = `${ts} (${label})`;
+    localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(prev));
+  } catch (e) {}
+  return ts;
+}
+
+function toggleGhTokenVisibility() {
+  const input = document.getElementById('gh-token');
+  const btn = document.getElementById('gh-token-toggle');
+  if (input.type === 'password') {
+    input.type = 'text';
+    btn.textContent = '隱藏';
+  } else {
+    input.type = 'password';
+    btn.textContent = '顯示';
+  }
+}
+
+function clearGhToken() {
+  document.getElementById('gh-token').value = '';
+  try {
+    const prevRaw = localStorage.getItem(GH_CONFIG_KEY);
+    if (prevRaw) {
+      const prev = JSON.parse(prevRaw);
+      delete prev.token;
+      localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(prev));
+    }
+  } catch (e) {}
+  setGhStatus('🗑️ 已清除本機儲存的 Personal Access Token。', 'info');
+  showToast('已清除本機 Token');
+}
+
+function validateGhInputs() {
+  if (!navigator.onLine) {
+    setGhStatus('📡 目前處於離線狀態，請連線網路後再進行 GitHub 雲端同步。', 'err');
+    showToast('目前無網路連線');
+    return null;
+  }
+  const cfg = getGhFormValues();
+  if (!cfg.owner || !cfg.repo || !cfg.path || !cfg.branch || !cfg.token) {
+    setGhStatus('⚠️ 請先填寫完整的 GitHub 帳號、私人倉庫、檔案路徑、分支與 Token。', 'err');
+    showToast('請填寫完整 GitHub 設定');
+    return null;
+  }
+  saveGhConfig(true);
+  return cfg;
+}
+
+function formatGhApiError(status, fallbackMsg) {
+  if (status === 401) return '❌ 驗證失敗 (401)：Token 無效或已過期，請重新檢查 Fine-grained PAT。';
+  if (status === 403) return '❌ 權限不足 (403)：請確認 Token 已授權該倉庫的 Contents: Read and write。';
+  if (status === 404) return '❌ 找不到目標 (404)：請確認帳號、倉庫名稱、分支或檔案路徑是否正確。';
+  return `❌ 同步失敗 (HTTP ${status})：${fallbackMsg || '請稍後再試'}`;
+}
+
+async function pushToGitHub() {
+  const cfg = validateGhInputs();
+  if (!cfg) return;
+
+  const btn = document.getElementById('btn-gh-push');
+  btn.disabled = true;
+  setGhStatus('⏳ 正在連線 GitHub 檢查雲端檔案狀態...', 'info');
+
+  const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cfg.path.split('/').map(encodeURIComponent).join('/')}`;
+  const headers = {
+    'Authorization': `Bearer ${cfg.token}`,
+    'Accept': 'application/vnd.github+json',
+    'Content-Type': 'application/json'
+  };
+
+  try {
+    // Step 1: Check existing file SHA (404 means create new file)
+    let sha = undefined;
+    const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.branch)}`, {
+      method: 'GET',
+      headers,
+      cache: 'no-store'
+    });
+
+    if (getRes.ok) {
+      const existing = await getRes.json();
+      sha = existing.sha;
+    } else if (getRes.status !== 404) {
+      const errBody = await getRes.json().catch(() => ({}));
+      setGhStatus(formatGhApiError(getRes.status, errBody.message), 'err');
+      btn.disabled = false;
+      return;
+    }
+
+    // Step 2: Encode appData (never includes GH_CONFIG_KEY) as UTF-8 Base64 and PUT
+    setGhStatus('☁️ 正在上傳行程資料至 GitHub Private Repo...', 'info');
+    const outDoc = Object.assign({}, cloudDoc || { schema: 2 }, { appData });
+    const jsonString = JSON.stringify(outDoc, null, 2);
+    const encodedContent = utf8ToBase64(jsonString);
+    const nowStr = formatSyncTime(new Date());
+
+    const payload = {
+      message: `Sync Okinawa trip data (${nowStr})`,
+      content: encodedContent,
+      branch: cfg.branch
+    };
+    if (sha) payload.sha = sha;
+
+    const putRes = await fetch(apiUrl, {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify(payload)
+    });
+
+    if (!putRes.ok) {
+      const errBody = await putRes.json().catch(() => ({}));
+      setGhStatus(formatGhApiError(putRes.status, errBody.message), 'err');
+      btn.disabled = false;
+      return;
+    }
+
+    cloudDoc = outDoc; cacheCloudDoc(); localStorage.removeItem(DIRTY_KEY);
+    const ts = updateGhLastSync('上傳成功');
+    setGhStatus(`✅ 上傳成功！雲端已更新（${ts}）`, 'ok');
+    showToast('已成功上傳至 GitHub！');
+  } catch (e) {
+    setGhStatus(`❌ 網路或連線錯誤：${e.message || '無法連線至 GitHub API'}`, 'err');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+let pendingConfirmAction = null;
+
+function openConfirmModal(title, msg, onConfirm) {
+  document.getElementById('confirm-modal-title').textContent = title;
+  document.getElementById('confirm-modal-msg').textContent = msg;
+  pendingConfirmAction = onConfirm;
+  document.getElementById('confirm-modal').classList.add('open');
+}
+
+function closeConfirmModal() {
+  document.getElementById('confirm-modal').classList.remove('open');
+  pendingConfirmAction = null;
+}
+
+function closeConfirmModalOnBg(e) {
+  if (e.target.id === 'confirm-modal') closeConfirmModal();
+}
+
+document.getElementById('confirm-modal-ok').addEventListener('click', () => {
+  const fn = pendingConfirmAction;
+  closeConfirmModal();
+  if (typeof fn === 'function') fn();
+});
+
+async function pullFromGitHub() {
+  const cfg = validateGhInputs();
+  if (!cfg) return;
+
+  const btn = document.getElementById('btn-gh-pull');
+  btn.disabled = true;
+  setGhStatus('📥 正在從 GitHub Private Repo 下載行程資料...', 'info');
+
+  try {
+    const parsed = await fetchCloudDoc(cfg);
+    setGhStatus('📦 已成功讀取雲端資料，請確認是否覆蓋本機資料。', 'info');
+    openConfirmModal(
+      '確認從 GitHub 覆蓋還原？',
+      `已成功讀取 ${cfg.owner}/${cfg.repo} 的 ${cfg.path}。確定要以雲端資料覆蓋目前手機上的所有行程與待辦嗎？`,
+      () => {
+        applyCloudDoc(parsed); cacheCloudDoc(); localStorage.removeItem(DIRTY_KEY);
+        renderAll();
+        const ts = updateGhLastSync('下載還原');
+        setGhStatus(`✅ 下載還原成功！全站畫面已更新（${ts}）`, 'ok');
+        showToast('已從 GitHub 還原最新行程！');
+      }
+    );
+  } catch (e) {
+    setGhStatus(`❌ 下載或解析失敗：${e.message || '請確認檔案格式與網路連線'}`, 'err');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* =========================================================
+   HTML ESCAPE HELPERS
+   ========================================================= */
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+function escapeAttr(str) {
+  return escapeHtml(str).replace(/'/g, '&#39;');
+}
+
+/* =========================================================
+   INITIALIZATION
+   ========================================================= */
+/* =========================================================
+   CLOUD CONTENT LOADER（網頁本體不含任何行程內容）
+   ========================================================= */
+function getGhCfg() {
+  try {
+    const c = JSON.parse(localStorage.getItem(GH_CONFIG_KEY) || '{}');
+    return (c.owner && c.repo && c.path && c.branch && c.token) ? c : null;
+  } catch (e) { return null; }
+}
+async function fetchCloudDoc(cfg) {
+  const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cfg.path.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(cfg.branch)}`;
+  const res = await fetch(url, { headers: { 'Authorization': `Bearer ${cfg.token}`, 'Accept': 'application/vnd.github.raw+json' }, cache: 'no-store' });
+  if (!res.ok) {
+    const b = await res.json().catch(() => ({}));
+    throw new Error(formatGhApiError(res.status, b.message));
+  }
+  const doc = JSON.parse(await res.text());
+  if (!doc || doc.schema !== 2 || !doc.appData) throw new Error('雲端檔案不是新版內容格式（schema 2），請上傳新的 trip_data.json');
+  return doc;
+}
+function cacheCloudDoc() {
+  try { localStorage.setItem(CLOUD_CACHE_KEY, JSON.stringify(cloudDoc)); } catch (e) {}
+}
+function slotGet(obj, path) {
+  return path.split('.').reduce((a, k) => (a == null ? a : a[k]), obj);
+}
+function applySlots(doc) {
+  document.querySelectorAll('[data-slot]').forEach(el => { const v = slotGet(doc, el.dataset.slot); if (v != null) el.textContent = v; });
+  document.querySelectorAll('[data-slot-html]').forEach(el => { const v = slotGet(doc, el.dataset.slotHtml); if (v != null) el.innerHTML = v; });
+  document.querySelectorAll('[data-slot-src]').forEach(el => { const v = slotGet(doc, el.dataset.slotSrc); if (v) el.src = v; });
+  document.querySelectorAll('[data-slot-alt]').forEach(el => { const v = slotGet(doc, el.dataset.slotAlt); if (v != null) el.alt = v; });
+  if (doc.meta && doc.meta.title) document.title = doc.meta.title;
+}
+/* ===== 行李清單分頁（可編輯） ===== */
+const packOpen = new Set();
+let packEdit = false, packDelArm = null;
+const attr = v => escapeHtml(v).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const newId = p => p + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const getBag = id => (appData.luggage || []).find(x => x.id === id);
+function renderPack() {
+  const el = document.getElementById('pack-list'); if (!el) return;
+  const bags = appData.luggage || []; let total = 0, done = 0;
+  const eb = document.getElementById('pack-edit-btn');
+  if (eb) { eb.textContent = packEdit ? '✅ 完成編輯' : '✏️ 編輯'; eb.className = 'btn ' + (packEdit ? 'btn-primary' : 'btn-soft'); }
+  el.innerHTML = bags.map(b => {
+    const bd = b.items.filter(i => i.done).length; total += b.items.length; done += bd;
+    const open = packOpen.has(b.id) || packEdit;
+    const head = packEdit
+      ? `<div class="accordion-header" style="cursor:default;"><span style="flex:1;display:flex;gap:6px;align-items:center;"><span>${b.icon || '🧳'}</span><input class="form-input pack-input" value="${attr(b.name)}" onchange="renameBag('${b.id}', this.value)" aria-label="行李名稱"></span></div>`
+      : `<div class="accordion-header" onclick="togglePackAcc('${b.id}')"><span>${b.icon || '🧳'} ${escapeHtml(b.name)} <span class="text-xs text-muted" style="margin-left:4px;">(${bd}/${b.items.length})</span></span><svg class="accordion-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div>`;
+    const rows = b.items.map(i => packEdit
+      ? `<div class="pack-edit-row"><input class="form-input pack-input" value="${attr(i.label)}" onchange="renamePackItem('${b.id}','${i.id}', this.value)" aria-label="項目名稱"><button class="pack-del" onclick="deletePackItem('${b.id}','${i.id}')" aria-label="刪除項目">🗑</button></div>`
+      : `<label class="check-row ${i.done ? 'checked' : ''}"><input type="checkbox" ${i.done ? 'checked' : ''} onchange="togglePack('${b.id}','${i.id}')"><span class="check-text text-sm">${escapeHtml(i.label)}</span></label>`).join('');
+    const foot = packEdit
+      ? `<div class="pack-edit-row" style="margin-top:8px;"><input class="form-input pack-input" id="pack-add-${b.id}" placeholder="新增項目…" onkeydown="if(event.key==='Enter')addPackItem('${b.id}')"><button class="btn btn-gold pack-add" onclick="addPackItem('${b.id}')">＋</button></div>
+         <div class="pack-actions"><button class="btn ${packDelArm === b.id ? 'btn-primary' : 'btn-soft'}" onclick="deleteBag('${b.id}')">${packDelArm === b.id ? '再按一次確認刪除' : '🗑 刪除這個行李'}</button></div>`
+      : `<div class="pack-actions"><button class="btn btn-soft" onclick="packAll('${b.id}',true)">全部勾選</button><button class="btn btn-soft" onclick="packAll('${b.id}',false)">全部取消</button></div>`;
+    return `<div class="accordion ${open ? 'open' : ''}" id="acc-pack-${b.id}">${head}<div class="accordion-body">${rows}${foot}</div></div>`;
+  }).join('') || '<div class="text-xs text-muted">尚無行李清單，按「編輯」新增行李。</div>';
+  if (packEdit) el.innerHTML += `<div class="card"><div class="pack-edit-row"><input class="form-input pack-input" id="pack-add-bag" placeholder="新增行李（例：後背包）" onkeydown="if(event.key==='Enter')addBag()"><button class="btn btn-gold pack-add" onclick="addBag()">＋</button></div></div>`;
+  const sm = document.getElementById('pack-summary'); if (sm) sm.textContent = `(${done}/${total})`;
+  const bar = document.getElementById('pack-bar-fill'); if (bar) bar.style.width = (total ? Math.round(done / total * 100) : 0) + '%';
+}
+function togglePackEdit() { packEdit = !packEdit; packDelArm = null; renderPack(); }
+function togglePackAcc(id) {
+  if (packOpen.has(id)) packOpen.delete(id); else packOpen.add(id);
+  document.getElementById('acc-pack-' + id).classList.toggle('open');
+}
+function togglePack(bagId, itemId) {
+  const b = getBag(bagId); if (!b) return;
+  const it = b.items.find(x => x.id === itemId); if (!it) return;
+  it.done = !it.done; saveData(); renderPack();
+}
+function packAll(bagId, val) { const b = getBag(bagId); if (!b) return; b.items.forEach(i => i.done = val); saveData(); renderPack(); }
+function renamePackItem(bagId, itemId, val) {
+  const b = getBag(bagId); const it = b && b.items.find(x => x.id === itemId); val = val.trim();
+  if (!it) return; if (!val) { renderPack(); return; }
+  it.label = val; saveData();
+}
+function deletePackItem(bagId, itemId) { const b = getBag(bagId); if (!b) return; b.items = b.items.filter(x => x.id !== itemId); saveData(); renderPack(); }
+function addPackItem(bagId) {
+  const b = getBag(bagId), inp = document.getElementById('pack-add-' + bagId); if (!b || !inp) return;
+  const v = inp.value.trim(); if (!v) return;
+  b.items.push({ id: newId(bagId), label: v, done: false }); saveData(); renderPack();
+  const n = document.getElementById('pack-add-' + bagId); if (n) n.focus();
+}
+function renameBag(bagId, val) { const b = getBag(bagId); val = val.trim(); if (!b) return; if (!val) { renderPack(); return; } b.name = val; saveData(); }
+function addBag() {
+  const inp = document.getElementById('pack-add-bag'); const v = inp.value.trim(); if (!v) return;
+  if (!appData.luggage) appData.luggage = [];
+  const id = newId('bag'); appData.luggage.push({ id, name: v, icon: /包|袋/.test(v) ? '🎒' : '🧳', items: [] });
+  packOpen.add(id); saveData(); renderPack();
+}
+function deleteBag(bagId) {
+  if (packDelArm !== bagId) { packDelArm = bagId; renderPack(); return; }
+  appData.luggage = (appData.luggage || []).filter(x => x.id !== bagId); packDelArm = null; saveData(); renderPack();
+}
+
+function applyCloudDoc(doc, localApp) {
+  cloudDoc = doc;
+  const s = doc.static || {};
+  DAY_BANNERS = s.DAY_BANNERS || {}; NAV_LOCATIONS = s.NAV_LOCATIONS || []; DINING_OPTIONS = s.DINING_OPTIONS || [];
+  ORDER_MENUS = s.ORDER_MENUS || {}; QUICK_PHRASES = s.QUICK_PHRASES || []; MENU_DICT = s.MENU_DICT || [];
+  SOUVENIR_ITEMS = s.SOUVENIR_ITEMS || []; RAINY_BACKUPS = s.RAINY_BACKUPS || []; EXTRA_GOURMET = s.EXTRA_GOURMET || [];
+  ALL_SPOTS = s.ALL_SPOTS || []; DAY_ROUTE_PATHS = s.DAY_ROUTE_PATHS || {}; TILE_Z14 = s.TILE_Z14 || [];
+  appData = Object.assign(getDefaultData(), JSON.parse(JSON.stringify(localApp || doc.appData)));
+  if (!appData.luggage || !appData.luggage.length) appData.luggage = JSON.parse(JSON.stringify((doc.appData && doc.appData.luggage) || []));
+  if (!appData.routes || typeof appData.routes !== 'object') appData.routes = {};
+  applySlots(doc);
+}
+let mapInited = false;
+function renderAll() {
+  renderTripAll(); renderPack();
+  if (!mapInited) { initMapPanning(); mapInited = true; }
+  renderNavMapAndList(); renderDiningOptions(); renderOrderMenu(); renderQuickPhrases();
+  renderDict(); renderSouvenirs(); renderBackupAndGourmet(); renderSpots();
+  renderAdminPretrip(); populateFlightForm(); populateStayForms(); renderAdminItinerary();
+}
+function showBootForm(msg) {
+  document.getElementById('boot-msg').textContent = msg;
+  document.getElementById('boot-form').hidden = false;
+  document.getElementById('boot-screen').hidden = false;
+  const c = (() => { try { return JSON.parse(localStorage.getItem(GH_CONFIG_KEY) || '{}'); } catch (e) { return {}; } })();
+  ['owner', 'repo', 'path', 'branch', 'token'].forEach(k => { const el = document.getElementById('boot-' + k); if (c[k]) el.value = c[k]; });
+}
+function connectBoot() {
+  const v = k => document.getElementById('boot-' + k).value.trim();
+  const cfg = { owner: v('owner'), repo: v('repo'), path: v('path') || 'trip_data.json', branch: v('branch') || 'main', token: v('token') };
+  try { const prev = JSON.parse(localStorage.getItem(GH_CONFIG_KEY) || '{}'); localStorage.setItem(GH_CONFIG_KEY, JSON.stringify({ ...prev, ...cfg })); } catch (e) {}
+  document.getElementById('boot-form').hidden = true;
+  document.getElementById('boot-msg').textContent = '連線雲端中…';
+  boot();
+}
+async function boot() {
+  loadGhConfig();
+  const cfg = getGhCfg();
+  let doc = null, fromCache = false, errMsg = '';
+  if (cfg) {
+    try { doc = await fetchCloudDoc(cfg); } catch (e) { errMsg = e.message || '無法連線雲端'; }
+  }
+  if (!doc) {
+    try { const raw = localStorage.getItem(CLOUD_CACHE_KEY); if (raw) { doc = JSON.parse(raw); fromCache = true; } } catch (e) {}
+  }
+  if (!doc) { showBootForm(errMsg || '請輸入 GitHub 私人倉庫資訊，以載入行程內容。'); return; }
+  let localApp = null;
+  if (localStorage.getItem(DIRTY_KEY)) {
+    try { localApp = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) {}
+  }
+  applyCloudDoc(doc, localApp);
+  if (!fromCache) { cacheCloudDoc(); }
+  renderAll();
+  document.getElementById('boot-screen').hidden = true;
+  if (fromCache) showToast('離線中：顯示上次同步的內容');
+  else if (localApp) showToast('有尚未上傳的本機修改，已保留');
+}
+window.addEventListener('DOMContentLoaded', boot);
+</script>
+</body>
+</html>
