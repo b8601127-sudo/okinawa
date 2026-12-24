@@ -1,5 +1,5 @@
-/* Okinawa Slow Trip - Offline Service Worker (v1) */
-const CACHE_NAME = 'okinawa-app-shell-v1';
+/* Okinawa Slow Trip - Offline Service Worker (v2) */
+const CACHE_NAME = 'okinawa-app-shell-v2';
 
 const PRECACHE_URLS = [
   './',
@@ -7,7 +7,10 @@ const PRECACHE_URLS = [
   'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',
   'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js',
   'https://unpkg.com/pmtiles@3.2.0/dist/pmtiles.js',
-  'https://unpkg.com/@protomaps/basemaps@5/dist/basemaps.js'
+  'https://unpkg.com/@protomaps/basemaps@5/dist/basemaps.js',
+  'https://protomaps.github.io/basemaps-assets/fonts/Noto%20Sans%20Regular/0-255.pbf',
+  'https://protomaps.github.io/basemaps-assets/fonts/Noto%20Sans%20Medium/0-255.pbf',
+  'https://protomaps.github.io/basemaps-assets/fonts/Noto%20Sans%20Italic/0-255.pbf'
 ];
 
 // 安裝時預先快取網頁本體與地圖核心套件
