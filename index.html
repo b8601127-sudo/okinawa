@@ -923,6 +923,9 @@
     .hero-art:not([src]){display:none;}
     /* 行李清單 / 底部 7 分頁 */
     .nav-btn span{font-size:10.5px;}
+    .nav-btn.nav-btn-combo{justify-content:center;gap:0;padding:2px 0;}
+    .nav-btn.nav-btn-combo svg{width:38px;height:38px;box-sizing:border-box;padding:2px;}
+    .nav-btn.nav-btn-combo.active svg{padding:2px;box-sizing:border-box;}
     .pack-bar{height:14px;border:3px solid var(--ink);border-radius:10px;background:var(--paper);overflow:hidden;margin-top:10px;}
     #pack-bar-fill{height:100%;width:0;background:var(--green);border-right:3px solid var(--ink);transition:width .4s;}
     .pack-actions{display:flex;gap:8px;margin-top:10px;}
@@ -1033,33 +1036,6 @@
         </div>
     </div>
 
-    <!-- Flight Info Card -->
-    <div class="accordion" id="acc-flight">
-      <div class="accordion-header" onclick="toggleAccordion('acc-flight')">
-        <span>✈️ 航班資訊</span>
-        <svg class="accordion-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-      </div>
-      <div class="accordion-body" id="flight-display"></div>
-    </div>
-
-    <!-- Car Rental Card -->
-    <div class="accordion" id="acc-car">
-      <div class="accordion-header" onclick="toggleAccordion('acc-car')">
-        <span>🚗 租車備忘</span>
-        <svg class="accordion-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-      </div>
-      <div class="accordion-body" id="car-display"></div>
-    </div>
-
-    <!-- Hotel Card -->
-    <div class="accordion" id="acc-hotel">
-      <div class="accordion-header" onclick="toggleAccordion('acc-hotel')">
-        <span>🏨 住宿資訊</span>
-        <svg class="accordion-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-      </div>
-      <div class="accordion-body" id="hotel-display"></div>
-    </div>
-
     <!-- Day Switcher -->
     <div class="segmented-control">
       <button class="seg-btn active" onclick="switchDay(1)" id="btn-day-1" data-slot="meta.dayTabs.0"></button>
@@ -1070,6 +1046,40 @@
     <div id="day-banner" class="day-banner"></div>
 
     <div id="timeline-container"></div>
+  </section>
+
+  <!-- =========================================================
+       TAB 1.5: 航班・租車・住宿 (INFO)
+       ========================================================= -->
+  <section id="tab-info" class="tab-page">
+    <h2 style="font-size:20px; font-weight:900; color:var(--ocean-deep); margin-bottom:12px;">✈️ 航班・🚗 租車・🏨 住宿</h2>
+
+    <!-- Flight Info Card -->
+    <div class="accordion open" id="acc-flight">
+      <div class="accordion-header" onclick="toggleAccordion('acc-flight')">
+        <span>✈️ 航班資訊</span>
+        <svg class="accordion-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="accordion-body" id="flight-display"></div>
+    </div>
+
+    <!-- Car Rental Card -->
+    <div class="accordion open" id="acc-car">
+      <div class="accordion-header" onclick="toggleAccordion('acc-car')">
+        <span>🚗 租車備忘</span>
+        <svg class="accordion-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="accordion-body" id="car-display"></div>
+    </div>
+
+    <!-- Hotel Card -->
+    <div class="accordion open" id="acc-hotel">
+      <div class="accordion-header" onclick="toggleAccordion('acc-hotel')">
+        <span>🏨 住宿資訊</span>
+        <svg class="accordion-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="accordion-body" id="hotel-display"></div>
+    </div>
   </section>
 
   <!-- =========================================================
@@ -1550,6 +1560,19 @@
   <button class="nav-btn active" onclick="switchTab('trip', this)" id="nav-btn-trip">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
     <span>行程</span>
+  </button>
+  <button class="nav-btn nav-btn-combo" onclick="switchTab('info', this)" id="nav-btn-info" aria-label="航班、租車與住宿" title="航班・租車・住宿">
+    <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M27.5 9.2c0-.7-.7-1.2-1.8-1.2h-5.2L15.8 3H14l2.4 5h-4.6L10 6H8.5l1.1 3.2-1.1 3.2H10l1.8-2h4.6l-2.4 5h1.8l4.7-5h5.2c1.1 0 1.8-.5 1.8-1.2z"/>
+      <path d="M2.5 25L9 19.5L15.5 25"/>
+      <path d="M4.5 24v8.5h9V24"/>
+      <path d="M7.8 32.5v-4h2.4v4"/>
+      <path d="M19 30.5v-3.5l2-4h10l2 4v3.5h-1.2"/>
+      <line x1="23.6" y1="30.5" x2="28.4" y2="30.5"/>
+      <line x1="19.5" y1="26.5" x2="32.5" y2="26.5"/>
+      <circle cx="21.8" cy="30.8" r="1.7"/>
+      <circle cx="30.2" cy="30.8" r="1.7"/>
+    </svg>
   </button>
   <button class="nav-btn" onclick="switchTab('todo', this)" id="nav-btn-todo">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
