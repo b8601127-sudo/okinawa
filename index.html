@@ -999,6 +999,16 @@
     .sv-thumb-btn:active{transform:scale(.92);}
     .sv-thumb-btn img{width:100%;height:100%;object-fit:cover;display:block;}
     .sv-bubble-img{width:100%;max-height:56vh;object-fit:contain;border:3px solid var(--ink);border-radius:16px;background:#fff;display:block;margin:10px 0;}
+    .tl-menu{margin-top:9px;border:2.5px solid var(--ink);border-radius:14px;background:var(--paper);overflow:hidden;}
+    .tl-menu summary{list-style:none;cursor:pointer;padding:8px 12px;background:var(--gold-light);font-size:13px;font-weight:800;color:var(--ink);display:flex;align-items:center;justify-content:space-between;gap:8px;user-select:none;}
+    .tl-menu summary::-webkit-details-marker{display:none;}
+    .tl-menu-chev{transition:transform .2s ease;font-size:12px;flex-shrink:0;}
+    .tl-menu[open] .tl-menu-chev{transform:rotate(180deg);}
+    .tl-menu-body{padding:8px 12px 10px;border-top:2px dashed var(--ink);display:grid;gap:8px;}
+    .tl-menu-row{padding-bottom:7px;border-bottom:1.5px dashed var(--border-light);}
+    .tl-menu-row:last-child{padding-bottom:0;border-bottom:none;}
+    .tl-menu-num{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--yellow);border:2px solid var(--ink);font-size:11px;font-weight:900;margin-right:6px;flex-shrink:0;}
+    .tl-menu-note{font-size:11.5px;color:var(--text-muted);margin-top:4px;padding-top:6px;border-top:1.5px dashed var(--border-light);}
   </style>
 </head>
 <body>
@@ -1181,8 +1191,10 @@
 
     <div class="pill-row" id="order-cat-pills">
       <button class="pill active" onclick="switchOrderCat('potama', this)">🍙 機場飯糰</button>
+      <button class="pill" onclick="switchOrderCat('eibun', this)">🍜 沖繩麵 EIBUN</button>
+      <button class="pill" onclick="switchOrderCat('paindekaito', this)">🥐 Pain de Kaito</button>
       <button class="pill" onclick="switchOrderCat('yakiniku', this)">🥩 琉球の牛 / 燒肉</button>
-      <button class="pill" onclick="switchOrderCat('okinawa', this)">🍜 沖繩在地小吃</button>
+      <button class="pill" onclick="switchOrderCat('okinawa', this)">🍲 沖繩在地小吃</button>
       <button class="pill" onclick="switchOrderCat('bakery', this)">🥖 麵包 / 咖啡</button>
     </div>
 
@@ -1863,6 +1875,24 @@ function renderTimeline() {
   container.innerHTML = list.map(item => {
     const tagHtml = item.tag ? `<span class="tl-tag">${escapeHtml(item.tag)}</span>` : '';
     const tipHtml = item.tip ? `<div class="tl-tip">${escapeHtml(item.tip).replace(/\n/g, '<br>')}</div>` : '';
+    const menuHtml = (Array.isArray(item.menu) && item.menu.length) ? `
+      <details class="tl-menu">
+        <summary>
+          <span>${escapeHtml(item.menuTitle || `🍽️ 查看菜單（${item.menu.length} 道）`)}</span>
+          <span class="tl-menu-chev">▾</span>
+        </summary>
+        <div class="tl-menu-body">
+          ${item.menu.map((m, idx) => `
+            <div class="tl-menu-row">
+              <div class="flex items-center"><span class="tl-menu-num">${idx + 1}</span><span class="font-bold text-sm" style="color:var(--ink);">${escapeHtml(m.zh || m.jp)}</span></div>
+              ${m.jp ? `<div class="text-xs" style="color:var(--ocean-deep);margin-top:2px;font-weight:600;">${escapeHtml(m.jp)}</div>` : ''}
+              ${m.en ? `<div class="text-xs text-muted">${escapeHtml(m.en)}</div>` : ''}
+              ${m.note ? `<div class="text-xs" style="color:#6E521B;margin-top:2px;">💡 ${escapeHtml(m.note)}</div>` : ''}
+            </div>
+          `).join('')}
+          ${item.menuNote ? `<div class="tl-menu-note">※ ${escapeHtml(item.menuNote)}</div>` : ''}
+        </div>
+      </details>` : '';
     const navRef = item.navId ? navById[item.navId] : null;
     const hasGps = (Number.isFinite(item.lat) && Number.isFinite(item.lng)) ||
                    (navRef && Number.isFinite(navRef.lat) && Number.isFinite(navRef.lng));
@@ -1885,6 +1915,7 @@ function renderTimeline() {
         </div>
         <div class="tl-desc">${escapeHtml(item.desc)}</div>
         ${tipHtml}
+        ${menuHtml}
       </div>
     `;
   }).join('');
