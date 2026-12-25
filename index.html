@@ -1180,7 +1180,8 @@
     </div>
 
     <div class="pill-row" id="order-cat-pills">
-      <button class="pill active" onclick="switchOrderCat('yakiniku', this)">🥩 琉球の牛 / 燒肉</button>
+      <button class="pill active" onclick="switchOrderCat('potama', this)">🍙 機場飯糰</button>
+      <button class="pill" onclick="switchOrderCat('yakiniku', this)">🥩 琉球の牛 / 燒肉</button>
       <button class="pill" onclick="switchOrderCat('okinawa', this)">🍜 沖繩在地小吃</button>
       <button class="pill" onclick="switchOrderCat('bakery', this)">🥖 麵包 / 咖啡</button>
     </div>
@@ -1711,7 +1712,7 @@ let mapPanX = 0;
 let mapPanY = 0;
 let partySize = 2;
 let selectedDiningOpts = new Set(['opt-res']);
-let currentOrderCat = 'yakiniku';
+let currentOrderCat = 'potama';
 let orderCart = {};
 let currentDictCat = 'all';
 let currentSpotRegion = 'all';
@@ -2327,24 +2328,59 @@ function switchOrderCat(cat, btnEl) {
 }
 
 function renderOrderMenu() {
-  const items = ORDER_MENUS[currentOrderCat];
+  const items = ORDER_MENUS[currentOrderCat] || ORDER_MENUS.yakiniku || [];
+  let lastCat = null;
   document.getElementById('order-menu-list').innerHTML = items.map(item => {
     const qty = orderCart[item.id] || 0;
-    return `
-      <div class="menu-item-row">
-        <div>
-          <div class="font-bold text-sm">${item.zh}</div>
-          <div class="text-xs text-muted">${item.jp}</div>
+    let catHeader = '';
+    if (item.cat && item.cat !== lastCat) {
+      lastCat = item.cat;
+      catHeader = `<div style="font-size:12px; font-weight:900; color:var(--ocean-deep); background:var(--gold-light); border:2px solid var(--ink); border-radius:10px; padding:4px 10px; margin:${items[0] === item ? '0' : '12px'} 0 6px;">${escapeHtml(item.cat)}</div>`;
+    }
+    const priceTag = (item.price !== '' && item.price != null)
+      ? `<span style="display:inline-block; background:var(--yellow); border:1.5px solid var(--ink); border-radius:6px; padding:0 5px; font-size:11px; font-weight:800; margin-left:6px;">¥${Number(item.price).toLocaleString()}</span>`
+      : '';
+    const noteHtml = item.note ? `<div class="text-xs" style="color:var(--lagoon); font-weight:700;">${escapeHtml(item.note)}</div>` : '';
+    const thumbHtml = item.image
+      ? `<button type="button" class="sv-thumb-btn" onclick="openOrderImgModal('${escapeAttr(item.id)}')" title="點擊放大看圖"><img src="${escapeAttr(item.image)}" alt="${escapeAttr(item.zh)}" loading="lazy"></button>`
+      : '';
+    return `${catHeader}
+      <div class="menu-item-row" style="gap:10px;">
+        <div class="flex items-center gap-2" style="min-width:0; flex:1;">
+          ${thumbHtml}
+          <div style="min-width:0;">
+            <div class="font-bold text-sm">${escapeHtml(item.zh)}${priceTag}</div>
+            <div class="text-xs text-muted">${escapeHtml(item.jp)}</div>
+            ${noteHtml}
+          </div>
         </div>
-        <div class="qty-control">
-          <button class="qty-btn" onclick="updateCart('${item.id}', -1)">−</button>
+        <div class="qty-control" style="flex-shrink:0;">
+          <button class="qty-btn" onclick="updateCart('${escapeAttr(item.id)}', -1)">−</button>
           <span class="qty-val">${qty}</span>
-          <button class="qty-btn" onclick="updateCart('${item.id}', 1)">+</button>
+          <button class="qty-btn" onclick="updateCart('${escapeAttr(item.id)}', 1)">+</button>
         </div>
       </div>
     `;
   }).join('');
-  document.getElementById('cart-count').textContent = Object.values(orderCart).reduce((a, b) => a + b, 0);
+  const allMap = {};
+  Object.values(ORDER_MENUS).flat().forEach(i => allMap[i.id] = i);
+  const totalCount = Object.values(orderCart).reduce((a, b) => a + b, 0);
+  const totalYen = Object.entries(orderCart).reduce((sum, [id, q]) => {
+    const p = allMap[id] && Number(allMap[id].price);
+    return sum + (Number.isFinite(p) ? p * q : 0);
+  }, 0);
+  document.getElementById('cart-count').textContent = totalYen > 0 ? `${totalCount}（約 ¥${totalYen.toLocaleString()}）` : String(totalCount);
+}
+
+function openOrderImgModal(id) {
+  const allItems = Object.values(ORDER_MENUS).flat();
+  const item = allItems.find(i => i.id === id);
+  if (!item || !item.image) return;
+  const priceStr = (item.price !== '' && item.price != null) ? `¥${Number(item.price).toLocaleString()}` : '';
+  document.getElementById('sv-modal-title').textContent = `${item.zh}${priceStr ? ' ・ ' + priceStr : ''}`;
+  document.getElementById('sv-modal-note').textContent = [item.jp, item.note].filter(Boolean).join(' ｜ ');
+  document.getElementById('sv-modal-img').src = item.image;
+  document.getElementById('sv-img-modal').classList.add('open');
 }
 
 function updateCart(id, delta) {
@@ -2390,13 +2426,20 @@ function openOrderModal() {
   if (entries.length === 0) {
     html += `<div class="text-xs text-muted" style="padding:8px 0;">（尚未選擇餐點，僅顯示人數與需求）</div>`;
   } else {
+    let totalYen = 0;
     entries.forEach(([id, qty]) => {
       const item = allMap[id];
       if (item) {
-        html += `<div class="order-list-item"><div><div>${item.jp}</div><div class="text-xs text-muted" style="font-weight:500;">${item.zh}</div></div><span style="color:var(--lagoon);">× ${qty}</span></div>`;
+        const p = Number(item.price);
+        if (Number.isFinite(p) && p > 0) totalYen += p * qty;
+        const pSub = (Number.isFinite(p) && p > 0) ? ` ・ ¥${p.toLocaleString()}` : '';
+        html += `<div class="order-list-item"><div><div>${escapeHtml(item.jp)}</div><div class="text-xs text-muted" style="font-weight:500;">${escapeHtml(item.zh)}${pSub}</div></div><span style="color:var(--lagoon);">× ${qty}</span></div>`;
         speechParts.push(`${item.jp}、${qty}つ`);
       }
     });
+    if (totalYen > 0) {
+      html += `<div class="order-list-item" style="font-size:15px; color:var(--ocean-deep);"><span>💴 合計（参考）</span><span>¥${totalYen.toLocaleString()}</span></div>`;
+    }
   }
   html += `</div>`;
 
