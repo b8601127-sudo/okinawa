@@ -1009,6 +1009,71 @@
     .tl-menu-row:last-child{padding-bottom:0;border-bottom:none;}
     .tl-menu-num{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--yellow);border:2px solid var(--ink);font-size:11px;font-weight:900;margin-right:6px;flex-shrink:0;}
     .tl-menu-note{font-size:11.5px;color:var(--text-muted);margin-top:4px;padding-top:6px;border-top:1.5px dashed var(--border-light);}
+  
+    /* Hero Top Row: Badge Left + Sunrise/Sunset Right */
+    .hero-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+    .hero-top-row .hero-badge {
+      margin-bottom: 0;
+      font-size: 10.5px;
+      padding: 3px 8px;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+    }
+    .hero-sun-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    /* Order Pills Long-Press Drag Reorder */
+    #order-cat-pills {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #order-cat-pills .pill {
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+    }
+    #order-cat-pills.reordering {
+      touch-action: none;
+    }
+    #order-cat-pills.reordering .pill:not(.pill-dragging) {
+      opacity: 0.68;
+    }
+    #order-cat-pills .pill.pill-dragging {
+      transform: scale(1.07);
+      box-shadow: 0 6px 14px rgba(62, 58, 57, 0.28);
+      opacity: 0.95;
+      z-index: 10;
+      position: relative;
+      cursor: grabbing;
+    }
+
+    /* Day Swipe Transition */
+    @keyframes slideFromRight {
+      from { opacity: 0.25; transform: translateX(28px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes slideFromLeft {
+      from { opacity: 0.25; transform: translateX(-28px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    .slide-from-right { animation: slideFromRight 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
+    .slide-from-left  { animation: slideFromLeft  0.24s cubic-bezier(0.22, 1, 0.36, 1); }
   </style>
 </head>
 <body>
@@ -1036,14 +1101,14 @@
   <section id="tab-trip" class="tab-page active">
     <div class="hero-card">
       <img class="hero-art" data-slot-src="meta.heroImage" data-slot-alt="meta.heroAlt" alt="" width="1280" height="549" decoding="async">
-      <div class="hero-badge" data-slot="meta.badge"></div>
-      <h1 class="hero-title" data-slot="meta.title"></h1>
-      <p style="opacity:0.9; font-size:13.5px; margin-top:3px;" id="hero-subtitle" data-slot="meta.subtitle"></p>
-      <div class="hero-meta">
-        <span data-slot="meta.chips.0"></span>
-        <span data-slot="meta.chips.1"></span>
-        <span data-slot="meta.chips.2"></span>
+      <div class="hero-top-row">
+        <div class="hero-badge" data-slot="meta.badge"></div>
+        <div class="hero-sun-meta">
+          <span data-slot="meta.chips.0"></span>
+          <span data-slot="meta.chips.1"></span>
         </div>
+      </div>
+      <p style="opacity:0.9; font-size:13.5px; margin-top:4px;" id="hero-subtitle" data-slot="meta.subtitle"></p>
     </div>
 
     <!-- Day Switcher -->
@@ -1189,13 +1254,10 @@
       <div class="pill-row" id="dining-options-row" style="flex-wrap:wrap; overflow:visible; margin-bottom:0;"></div>
     </div>
 
-    <div class="pill-row" id="order-cat-pills">
-      <button class="pill active" onclick="switchOrderCat('potama', this)">🍙 機場飯糰</button>
-      <button class="pill" onclick="switchOrderCat('eibun', this)">🍜 沖繩麵 EIBUN</button>
-      <button class="pill" onclick="switchOrderCat('paindekaito', this)">🥐 Pain de Kaito</button>
-      <button class="pill" onclick="switchOrderCat('yakiniku', this)">🥩 琉球の牛 / 燒肉</button>
-      <button class="pill" onclick="switchOrderCat('okinawa', this)">🍲 沖繩在地小吃</button>
-      <button class="pill" onclick="switchOrderCat('bakery', this)">🥖 麵包 / 咖啡</button>
+    <div class="pill-row" id="order-cat-pills" title="長按可左右拖曳對調順序">
+      <button class="pill active" data-cat="potama" onclick="switchOrderCat('potama', this)">🍙 機場飯糰</button>
+      <button class="pill" data-cat="eibun" onclick="switchOrderCat('eibun', this)">🍜 沖繩麵 EIBUN</button>
+      <button class="pill" data-cat="paindekaito" onclick="switchOrderCat('paindekaito', this)">🥐 Pain de Kaito</button>
     </div>
 
     <div class="card" id="order-menu-list"></div>
@@ -1853,12 +1915,16 @@ function renderHotelCard() {
   `;
 }
 
-function switchDay(day) {
+function switchDay(day, swipeDir) {
   currentDay = day;
   [1, 2, 3].forEach(d => document.getElementById('btn-day-' + d).classList.toggle('active', d === day));
   renderTimeline();
-  const tc=document.getElementById('timeline-container');
-  tc.classList.remove('pop'); void tc.offsetWidth; tc.classList.add('pop');
+  const tc = document.getElementById('timeline-container');
+  tc.classList.remove('pop', 'slide-from-right', 'slide-from-left');
+  void tc.offsetWidth;
+  if (swipeDir === 'left') tc.classList.add('slide-from-right');
+  else if (swipeDir === 'right') tc.classList.add('slide-from-left');
+  else tc.classList.add('pop');
 }
 
 function renderTimeline() {
@@ -2377,7 +2443,7 @@ function switchOrderCat(cat, btnEl) {
 }
 
 function renderOrderMenu() {
-  const items = ORDER_MENUS[currentOrderCat] || ORDER_MENUS.yakiniku || [];
+  const items = ORDER_MENUS[currentOrderCat] || ORDER_MENUS.potama || [];
   let lastCat = null;
   document.getElementById('order-menu-list').innerHTML = items.map(item => {
     const qty = orderCart[item.id] || 0;
@@ -4111,7 +4177,147 @@ async function boot() {
   if (fromCache) showToast('離線中：顯示上次同步的內容');
   else if (localApp) showToast('有尚未上傳的本機修改，已保留');
 }
-window.addEventListener('DOMContentLoaded', boot);
+
+/* ===== 點餐分類長按左右對調 ===== */
+const ORDER_CAT_ORDER_KEY = 'okinawa_order_cat_order_v1';
+function restoreOrderPillOrder() {
+  const row = document.getElementById('order-cat-pills');
+  if (!row) return;
+  try {
+    const saved = JSON.parse(localStorage.getItem(ORDER_CAT_ORDER_KEY) || 'null');
+    if (Array.isArray(saved) && saved.length) {
+      saved.forEach(cat => {
+        const btn = row.querySelector(`.pill[data-cat="${cat}"]`);
+        if (btn) row.appendChild(btn);
+      });
+    }
+  } catch (e) {}
+  const firstBtn = row.querySelector('.pill[data-cat]');
+  if (firstBtn) {
+    currentOrderCat = firstBtn.dataset.cat;
+    row.querySelectorAll('.pill').forEach(p => p.classList.toggle('active', p === firstBtn));
+  }
+}
+
+function initOrderPillDrag() {
+  const row = document.getElementById('order-cat-pills');
+  if (!row || row.dataset.dragBound) return;
+  row.dataset.dragBound = '1';
+  restoreOrderPillOrder();
+
+  let pressTimer = null;
+  let draggingEl = null;
+  let startX = 0, startY = 0;
+  let suppressClick = false;
+  let activePointerId = null;
+
+  const clearTimer = () => {
+    if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+  };
+
+  const finishDrag = () => {
+    clearTimer();
+    if (!draggingEl) return;
+    draggingEl.classList.remove('pill-dragging');
+    row.classList.remove('reordering');
+    const order = Array.from(row.querySelectorAll('.pill[data-cat]')).map(el => el.dataset.cat);
+    try { localStorage.setItem(ORDER_CAT_ORDER_KEY, JSON.stringify(order)); } catch (e) {}
+    draggingEl = null;
+    activePointerId = null;
+    suppressClick = true;
+    setTimeout(() => { suppressClick = false; }, 120);
+  };
+
+  row.addEventListener('click', e => {
+    if (suppressClick) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+
+  row.addEventListener('contextmenu', e => {
+    if (e.target.closest('.pill')) e.preventDefault();
+  });
+
+  row.addEventListener('pointerdown', e => {
+    const pill = e.target.closest('.pill[data-cat]');
+    if (!pill || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    startX = e.clientX;
+    startY = e.clientY;
+    activePointerId = e.pointerId;
+    clearTimer();
+    pressTimer = setTimeout(() => {
+      draggingEl = pill;
+      pill.classList.add('pill-dragging');
+      row.classList.add('reordering');
+      try { pill.setPointerCapture(activePointerId); } catch (err) {}
+      if (navigator.vibrate) { try { navigator.vibrate(25); } catch (err) {} }
+    }, 360);
+  });
+
+  row.addEventListener('pointermove', e => {
+    if (pressTimer && !draggingEl) {
+      if (Math.hypot(e.clientX - startX, e.clientY - startY) > 8) {
+        clearTimer();
+      }
+      return;
+    }
+    if (!draggingEl || e.pointerId !== activePointerId) return;
+    e.preventDefault();
+    const pills = Array.from(row.querySelectorAll('.pill[data-cat]'));
+    const curIdx = pills.indexOf(draggingEl);
+    for (let i = 0; i < pills.length; i++) {
+      if (i === curIdx) continue;
+      const rect = pills[i].getBoundingClientRect();
+      const midX = rect.left + rect.width / 2;
+      if (i < curIdx && e.clientX < midX) {
+        row.insertBefore(draggingEl, pills[i]);
+        break;
+      } else if (i > curIdx && e.clientX > midX) {
+        row.insertBefore(draggingEl, pills[i].nextSibling);
+        break;
+      }
+    }
+  }, { passive: false });
+
+  row.addEventListener('pointerup', finishDrag);
+  row.addEventListener('pointercancel', finishDrag);
+}
+
+/* ===== 行程頁 D1 / D2 / D3 左右滑動切換 ===== */
+function initTripSwipe() {
+  const tripSec = document.getElementById('tab-trip');
+  if (!tripSec || tripSec.dataset.swipeBound) return;
+  tripSec.dataset.swipeBound = '1';
+
+  let sx = 0, sy = 0, st = 0, tracking = false;
+
+  tripSec.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1) { tracking = false; return; }
+    if (e.target.closest('input, textarea, select, .pill-row')) { tracking = false; return; }
+    sx = e.touches[0].clientX;
+    sy = e.touches[0].clientY;
+    st = Date.now();
+    tracking = true;
+  }, { passive: true });
+
+  tripSec.addEventListener('touchend', e => {
+    if (!tracking || e.changedTouches.length !== 1) return;
+    tracking = false;
+    const dx = e.changedTouches[0].clientX - sx;
+    const dy = e.changedTouches[0].clientY - sy;
+    const dt = Date.now() - st;
+    if (dt > 700) return;
+    if (Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+      if (dx < 0 && currentDay < 3) switchDay(currentDay + 1, 'left');
+      else if (dx > 0 && currentDay > 1) switchDay(currentDay - 1, 'right');
+    }
+  }, { passive: true });
+
+  tripSec.addEventListener('touchcancel', () => { tracking = false; }, { passive: true });
+}
+
+window.addEventListener('DOMContentLoaded', () => { initOrderPillDrag(); initTripSwipe(); boot(); });
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
