@@ -2149,17 +2149,22 @@ function getDayColor(day) {
   return '#6C5CE7';
 }
 
-function getActiveNavLocations() {
-  const base = (NAV_LOCATIONS || []).slice();
-  const navById = Object.fromEntries(base.map(l => [l.id, l]));
-  let nextNum = base.reduce((m, l) => Math.max(m, Number(l.num) || 0), 0) + 1;
-  [1, 2, 3].forEach(d => {
-    (appData.itinerary[d] || []).forEach(it => {
-      if (Number.isFinite(it.lat) && Number.isFinite(it.lng) && (!it.navId || !navById[it.navId])) {
+function getActiveNavLocations(dayFilter) {
+  const navById = Object.fromEntries((NAV_LOCATIONS || []).map(l => [l.id, l]));
+  const isSingleDay = dayFilter === 1 || dayFilter === 2 || dayFilter === 3;
+  const days = isSingleDay ? [dayFilter] : [1, 2, 3];
+  const result = [];
+  const seen = new Set();
+
+  days.forEach(d => {
+    ((appData.itinerary && appData.itinerary[d]) || []).forEach(it => {
+      let loc = null;
+      if (it.navId && navById[it.navId]) {
+        loc = { ...navById[it.navId], day: isSingleDay ? d : navById[it.navId].day };
+      } else if (Number.isFinite(it.lat) && Number.isFinite(it.lng)) {
         const proj = typeof nearProject === 'function' ? nearProject(it.lat, it.lng) : null;
-        base.push({
+        loc = {
           id: it.id,
-          num: nextNum++,
           day: d,
           name: it.title || '自訂地點',
           jp: it.title || '',
@@ -2170,19 +2175,31 @@ function getActiveNavLocations() {
           y: proj ? +proj.y.toFixed(1) : 240,
           gps: 'custom',
           mapcode: ''
-        });
+        };
+      }
+      if (loc && !seen.has(loc.id)) {
+        seen.add(loc.id);
+        loc.num = result.length + 1;
+        result.push(loc);
       }
     });
   });
-  return base;
+
+  if (!isSingleDay) {
+    (NAV_LOCATIONS || []).forEach(l => {
+      if (!seen.has(l.id)) {
+        seen.add(l.id);
+        result.push({ ...l, num: result.length + 1 });
+      }
+    });
+  }
+
+  return result;
 }
 
 function renderNavMapAndList() {
   if (typeof updateProvPills === 'function') updateProvPills();
-  const allLocs = getActiveNavLocations();
-  const filtered = currentNavFilter === 'all'
-    ? allLocs
-    : allLocs.filter(l => l.day === currentNavFilter);
+  const filtered = getActiveNavLocations(currentNavFilter);
 
   const daysToDraw = currentNavFilter === 'all' ? [1, 2, 3] : [currentNavFilter];
   mapTileUpdate(filtered, daysToDraw);
@@ -2284,7 +2301,8 @@ function showNavPopup(loc) {
 function selectNavPin(locId, shouldScroll, openPopup) {
   selectedPinId = locId;
   renderNavMapAndList();
-  const l = getActiveNavLocations().find(x => x.id === locId);
+  const l = getActiveNavLocations(currentNavFilter).find(x => x.id === locId)
+    || getActiveNavLocations('all').find(x => x.id === locId);
   if (l && mapModeCur === 'tile') {
     const focusAndPopup = () => {
       mlMap.flyTo({ center: [l.lng, l.lat], zoom: Math.max(mlMap.getZoom(), 14.5), duration: 450 });
@@ -2894,8 +2912,7 @@ function getDayPointsWithCoords(day) {
 
 function mapFitTile() {
   if (!mlMap || !mlReady) return;
-  const allLocs = getActiveNavLocations();
-  const pts = currentNavFilter === 'all' ? allLocs : allLocs.filter(l => l.day === currentNavFilter);
+  const pts = getActiveNavLocations(currentNavFilter);
   if (!pts.length) return;
   const bounds = new maplibregl.LngLatBounds();
   pts.forEach(p => bounds.extend([p.lng, p.lat]));
