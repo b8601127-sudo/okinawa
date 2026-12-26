@@ -1104,8 +1104,22 @@
       <div class="hero-top-row">
         <div class="hero-badge" data-slot="meta.badge"></div>
         <div class="hero-sun-meta">
-          <span data-slot="meta.chips.0"></span>
-          <span data-slot="meta.chips.1"></span>
+          <span style="display:inline-flex;align-items:center;gap:3px;" title="日出">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2v6"/><path d="M9.5 4.5 12 2l2.5 2.5"/>
+              <path d="M5.2 12.2 6.6 13.6"/><path d="M18.8 12.2l-1.4 1.4"/>
+              <path d="M2 18h20"/><path d="M7 18a5 5 0 0 1 10 0"/>
+            </svg>
+            <span data-slot="meta.chips.0"></span>
+          </span>
+          <span style="display:inline-flex;align-items:center;gap:3px;" title="日落">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2v6"/><path d="M9.5 5.5 12 8l2.5-2.5"/>
+              <path d="M5.2 12.2 6.6 13.6"/><path d="M18.8 12.2l-1.4 1.4"/>
+              <path d="M2 18h20"/><path d="M7 18a5 5 0 0 1 10 0"/>
+            </svg>
+            <span data-slot="meta.chips.1"></span>
+          </span>
         </div>
       </div>
       <p style="opacity:0.9; font-size:13.5px; margin-top:4px;" id="hero-subtitle" data-slot="meta.subtitle"></p>
@@ -1259,6 +1273,8 @@
       <button class="pill" data-cat="eibun" onclick="switchOrderCat('eibun', this)">🍜 沖繩麵 EIBUN</button>
       <button class="pill" data-cat="paindekaito" onclick="switchOrderCat('paindekaito', this)">🥐 Pain de Kaito</button>
       <button class="pill" data-cat="nakijin" onclick="switchOrderCat('nakijin', this)">🌿 今歸仁之森</button>
+      <button class="pill" data-cat="ryukyunoushi" onclick="switchOrderCat('ryukyunoushi', this)">🥩 琉球的牛</button>
+      <button class="pill" data-cat="mitsuya" onclick="switchOrderCat('mitsuya', this)">🍩 三矢本舗</button>
     </div>
 
     <div class="card" id="order-menu-list"></div>
@@ -1336,10 +1352,6 @@
     <!-- Guide 3: Rainy & Winter -->
     <div id="guide-backup" class="sub-panel">
       <div class="card">
-        <h3 class="font-bold mb-2" style="color:var(--ocean-deep);">❄️ 冬季限定活動</h3>
-        <div class="text-sm" style="display:grid; gap:8px;" data-slot-html="html.winter"></div>
-      </div>
-      <div class="card">
         <h3 class="font-bold mb-2" style="color:var(--ocean-deep);">☔ 雨天備案 (12 選)</h3>
         <div id="rainy-list" style="display:flex; flex-wrap:wrap; gap:7px;"></div>
       </div>
@@ -1363,13 +1375,10 @@
         </div>
       </div>
       <div class="map-wrapper" style="margin-bottom:10px;">
+        <div class="map-controls">
+          <button class="map-ctrl-btn" onclick="nearCenterMe()" title="我的位置" style="width:auto;padding:0 10px;font-size:12px;">⌖ 我的位置</button>
+        </div>
         <div id="tile-map" class="tile-map"></div>
-      </div>
-      <div class="near-ctrl">
-        <button class="btn btn-soft" onclick="nearZoom(0.7)" aria-label="放大">＋</button>
-        <button class="btn btn-soft" onclick="nearZoom(1/0.7)" aria-label="縮小">－</button>
-        <button class="btn btn-soft" onclick="nearReset()">全島</button>
-        <button class="btn btn-gold" onclick="nearCenterMe()">⌖ 我的位置</button>
       </div>
       <p class="text-xs text-muted" style="margin:6px 2px 10px;">使用繁體中文離線向量地圖（與「地圖」分頁共用離線圖資，出發前在「地圖」分頁下載一次即可斷網使用）。</p>
       <div class="card" id="near-nearest-card" style="display:none;">
@@ -2301,6 +2310,7 @@ function renderNavMapAndList() {
 
   const daysToDraw = currentNavFilter === 'all' ? [1, 2, 3] : [currentNavFilter];
   mapTileUpdate(filtered, daysToDraw);
+  if (typeof nearSyncItineraryPins === 'function') nearSyncItineraryPins();
 
   // Render Location Cards
   const listEl = document.getElementById('nav-locations-list');
@@ -2669,9 +2679,7 @@ async function initNearMapLibre() {
     });
     nearMap.on('load', () => {
       nearMapReady = true;
-      (NAV_LOCATIONS || []).filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng)).forEach(p => {
-        tmMark('nav' + p.num, p.lat, p.lng, `<span class="tm-pin">${p.num || ''}</span>`, p.name);
-      });
+      nearSyncItineraryPins();
       if (nearPos) tmMark('me', nearPos.lat, nearPos.lng, '<span class="tm-me"></span>', '我的位置');
       if (nearCat !== null) nearShowResults();
     });
@@ -2705,8 +2713,15 @@ function tmRender() {
   initNearMapLibre().then(m => { if (m) m.resize(); });
 }
 
+function nearSyncItineraryPins() {
+  if (!nearMap || !nearMapReady) return;
+  tmUnmark('nav');
+  getActiveNavLocations('all').filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng)).forEach(p => {
+    tmMark('nav' + p.num, p.lat, p.lng, `<span class="tm-pin">${p.num || ''}</span>`, p.name);
+  });
+}
 function nearInit() {
-  if (nearInited) { tmRender(); return; }
+  if (nearInited) { tmRender(); nearSyncItineraryPins(); return; }
   nearInited = true;
   nearRenderChips();
   nearRenderDataStatus();
@@ -2803,13 +2818,20 @@ function nearShowResults() {
   const c = NEAR_CATS[nearCat], key = NEAR_KEYS[nearCat], db = nearLoadDB();
   const g = `<a class="btn btn-soft near-link" href="${nearUrl(c[2])}" target="_blank" rel="noopener">🌐 用 Google 地圖搜尋（需連網）</a>`;
   if (!db) { box.innerHTML = `<p class="text-xs text-muted">${c[0]} ${c[1]}：還沒有離線資料，請先按下面的「下載離線資料」。</p>${g}`; return; }
-  if (!nearPos) { box.innerHTML = `<p class="text-xs text-muted">${c[0]} ${c[1]}：請先按上面的「取得我的位置」。</p>${g}`; return; }
-  const list = db.pois.filter(p => p[0] === key).map(p => ({ p, d: nearDist(nearPos, { lat: p[2], lng: p[3] }) })).sort((a, b) => a.d - b.d).slice(0, 12);
+  const refPos = nearPos || (nearMap ? { lat: nearMap.getCenter().lat, lng: nearMap.getCenter().lng } : { lat: 26.5, lng: 127.98 });
+  const allMatch = db.pois.filter(p => p[0] === key).map(p => ({ p, d: nearDist(refPos, { lat: p[2], lng: p[3] }) })).sort((a, b) => a.d - b.d);
+  const list = allMatch.slice(0, 12);
   if (!list.length) { box.innerHTML = `<p class="text-xs text-muted">離線資料裡沒有「${c[1]}」。</p>${g}`; return; }
-  const far = list[0].d > 50 ? `<p class="text-xs text-muted">你目前離沖繩很遠，以下是離你最近的資料。</p>` : '';
-  box.innerHTML = `<div class="font-bold text-sm" style="margin-bottom:6px;">${c[0]} 離你最近的${c[1]}（離線）</div>${far}` + list.map((o, i) =>
-    `<div class="near-row"><button class="near-row-main" onclick="nearFocus(${o.p[2]},${o.p[3]})"><b>${i + 1}. ${escapeHtml(o.p[1] || c[1])}</b><span class="text-xs text-muted">${nearFmt(o.d)}</span></button><a class="near-go" href="https://www.google.com/maps/dir/?api=1&destination=${o.p[2]},${o.p[3]}" target="_blank" rel="noopener">導航</a></div>`).join('') + g;
-  list.forEach((o, i) => tmMark('poi' + i, o.p[2], o.p[3], `<span class="tm-pin poi">${i + 1}</span>`, o.p[1]));
+  const note = nearPos
+    ? (list[0].d > 50 ? `<p class="text-xs text-muted">你目前離沖繩很遠，以下是離你最近的資料。</p>` : '')
+    : `<p class="text-xs text-muted">未定位：已依目前地圖中心顯示附近結果（地圖上同步標示）。</p>`;
+  const titleText = nearPos ? `${c[0]} 離你最近的${c[1]}（離線）` : `${c[0]} 地圖附近的${c[1]}（離線）`;
+  box.innerHTML = `<div class="font-bold text-sm" style="margin-bottom:6px;">${titleText}</div>${note}` + list.map((o, i) =>
+    `<div class="near-row"><button class="near-row-main" onclick="nearFocus(${o.p[2]},${o.p[3]})"><b>${i + 1}. ${escapeHtml(o.p[1] || c[1])}</b><span class="text-xs text-muted">${nearPos ? nearFmt(o.d) : '距地圖中心 ' + nearFmt(o.d)}</span></button><a class="near-go" href="https://www.google.com/maps/dir/?api=1&destination=${o.p[2]},${o.p[3]}" target="_blank" rel="noopener">導航</a></div>`).join('') + g;
+  allMatch.slice(0, 30).forEach((o, i) => {
+    const label = i < 12 ? String(i + 1) : '•';
+    tmMark('poi' + i, o.p[2], o.p[3], `<span class="tm-pin poi">${label}</span>`, o.p[1] || c[1]);
+  });
 }
 function nearLocate() {
   if (!navigator.geolocation) { nearSetStatus('這個瀏覽器不支援定位，仍可直接點類別搜尋。'); return; }
@@ -2825,7 +2847,7 @@ function nearLocate() {
       const n = (NAV_LOCATIONS || [])[0]; const km = n ? Math.round(nearDist(nearPos, n)) : null;
       nearSetStatus('已定位，但你目前不在沖繩範圍內' + (km ? '（距離那霸約 ' + km + ' 公里）' : '') + '，地圖顯示沖繩全島。');
     }
-    const list = (NAV_LOCATIONS || []).filter(l => Number.isFinite(l.lat)).map(l => ({ l, d: nearDist(nearPos, l) })).sort((a, b) => a.d - b.d).slice(0, 3);
+    const list = getActiveNavLocations('all').filter(l => Number.isFinite(l.lat)).map(l => ({ l, d: nearDist(nearPos, l) })).sort((a, b) => a.d - b.d).slice(0, 3);
     document.getElementById('near-nearest-card').style.display = inOkinawa ? 'block' : 'none';
     document.getElementById('near-nearest').innerHTML = list.map(o => `<div><b>${o.l.num || ''}. ${escapeHtml(o.l.name)}</b> <span class="text-xs text-muted">約 ${o.d < 1 ? Math.round(o.d * 1000) + ' 公尺' : o.d.toFixed(1) + ' 公里'}</span></div>`).join('');
     if (nearCat !== null) nearShowResults();
