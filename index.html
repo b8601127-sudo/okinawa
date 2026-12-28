@@ -1273,7 +1273,7 @@
         <span class="font-bold">👥 用餐人數</span>
         <div class="qty-control">
           <button class="qty-btn" onclick="changeParty(-1)">−</button>
-          <span class="qty-val" id="party-size-val">2</span>
+          <span class="qty-val" id="party-size-val">3</span>
           <button class="qty-btn" onclick="changeParty(1)">+</button>
         </div>
       </div>
@@ -1817,7 +1817,7 @@ let selectedPinId = null;
 let mapZoom = 1;
 let mapPanX = 0;
 let mapPanY = 0;
-let partySize = 2;
+let partySize = 3;
 let selectedDiningOpts = new Set(['opt-res']);
 let currentOrderCat = 'potama';
 let orderCart = {};
@@ -2785,6 +2785,7 @@ function nearInit() {
   nearRenderChips();
   nearRenderDataStatus();
   initNearMapLibre();
+  if (!nearLoadDB()) nearDownload(true);
 }
 function nearZoom(f) { tmZoomBy(-Math.log2(f)); }
 function nearReset() { tmSetView(26.5, 127.98, 9.2); }
@@ -2799,64 +2800,34 @@ function nearUrl(term) {
 }
 const NEAR_KEYS = ['ramen','restaurant','cafe','dessert','conv','drug','toilet','parking','fuel','ic'];
 const NEAR_DB_KEY = 'okinawa_nearby_v1';
-const NEAR_BBOX = '(26.05,127.6,26.92,128.4)';
-const NEAR_Q = {
-  ramen: `nwr["amenity"="restaurant"]["cuisine"~"ramen|noodle"]BB;nwr["amenity"~"restaurant|fast_food"]["name"~"ラーメン|らーめん|拉麺|麺|そば|ソバ"]BB;`,
-  restaurant: `nwr["amenity"="restaurant"]BB;`,
-  cafe: `nwr["amenity"="cafe"]BB;`,
-  dessert: `nwr["amenity"="ice_cream"]BB;nwr["shop"~"pastry|confectionery"]BB;nwr["cuisine"="dessert"]BB;`,
-  conv: `nwr["shop"="convenience"]BB;`,
-  drug: `nwr["amenity"="pharmacy"]BB;nwr["shop"="chemist"]BB;`,
-  toilet: `nwr["amenity"="toilets"]BB;`,
-  parking: `nwr["amenity"="parking"]["name"]BB;`,
-  fuel: `nwr["amenity"="fuel"]BB;`,
-  ic: `node["highway"="motorway_junction"]BB;`
-};
+const NEAR_STATIC_URL = './nearby_poi.json';
 let nearCat = null, nearDB = undefined;
 function nearLoadDB() {
   if (nearDB !== undefined) return nearDB;
   try { nearDB = JSON.parse(localStorage.getItem(NEAR_DB_KEY) || 'null'); } catch (e) { nearDB = null; }
   return nearDB;
 }
-function nearParse(json, key) {
-  const seen = new Set(), out = [];
-  ((json && json.elements) || []).forEach(el => {
-    const lat = el.lat != null ? el.lat : el.center && el.center.lat, lng = el.lon != null ? el.lon : el.center && el.center.lon;
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-    const t = el.tags || {}; const name = String(t.name || t['name:ja'] || t['name:zh'] || t['name:en'] || t.ref || '').slice(0, 30);
-    const id = key + (el.type || 'n') + el.id; if (seen.has(id)) return; seen.add(id);
-    out.push([key, name, Math.round(lat * 1e5) / 1e5, Math.round(lng * 1e5) / 1e5]);
-  });
-  return out;
-}
-async function nearFetch(q) {
-  const urls = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
-  let last;
-  for (const u of urls) {
-    try {
-      const r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q) });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return await r.json();
-    } catch (e) { last = e; }
-  }
-  throw last;
-}
-async function nearDownload() {
+async function nearDownload(silent) {
   const btn = document.getElementById('near-dl-btn'), st = document.getElementById('near-data-status');
-  if (!navigator.onLine) { st.textContent = '目前沒有網路，請連上網路後再下載。'; return; }
-  btn.disabled = true; let pois = [], fail = [];
-  for (let i = 0; i < NEAR_KEYS.length; i++) {
-    const key = NEAR_KEYS[i]; st.textContent = `下載中 ${i + 1}/${NEAR_KEYS.length}：${NEAR_CATS[i][1]}…`;
-    try { pois = pois.concat(nearParse(await nearFetch(`[out:json][timeout:90];(${NEAR_Q[key].replace(/BB/g, NEAR_BBOX)});out center tags;`), key)); }
-    catch (e) { fail.push(NEAR_CATS[i][1]); }
+  if (btn) btn.disabled = true;
+  if (st && !silent) st.textContent = '正在載入離線資料 (nearby_poi.json)…';
+  try {
+    const r = await fetch(NEAR_STATIC_URL, { cache: silent ? 'default' : 'no-cache' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const data = await r.json();
+    if (!data || !Array.isArray(data.pois) || !data.pois.length) throw new Error('資料格式錯誤或為空');
+    const db = { ts: data.ts || Date.now(), pois: data.pois };
+    nearDB = db;
+    try { localStorage.setItem(NEAR_DB_KEY, JSON.stringify(db)); }
+    catch (e) { if (st) st.textContent = '已載入本次使用（瀏覽器儲存空間不足，無法永久快取）。'; }
+    nearRenderDataStatus();
+    if (nearCat !== null) nearShowResults();
+    if (!silent) showToast(`已更新離線資料（共 ${db.pois.length} 筆）`);
+  } catch (e) {
+    if (!silent && st) st.textContent = '載入失敗：找不到 nearby_poi.json 或網路異常，請確認檔案已上傳至 GitHub。';
+  } finally {
+    if (btn) btn.disabled = false;
   }
-  btn.disabled = false;
-  if (!pois.length) { st.textContent = '下載失敗，可能是網路不穩或這個頁面不允許連線，稍後再試。'; return; }
-  const db = { ts: Date.now(), pois };
-  try { localStorage.setItem(NEAR_DB_KEY, JSON.stringify(db)); nearDB = db; }
-  catch (e) { nearDB = db; st.textContent = '資料太大，無法存到手機，只能這次使用。'; }
-  nearRenderDataStatus(fail.length ? '（' + fail.join('、') + ' 下載失敗，可再按一次重試）' : '');
-  if (nearCat !== null) nearShowResults();
 }
 function nearRenderDataStatus(extra) {
   const db = nearLoadDB(), st = document.getElementById('near-data-status'); if (!st) return;
