@@ -999,6 +999,14 @@
     .sv-thumb-btn:active{transform:scale(.92);}
     .sv-thumb-btn img{width:100%;height:100%;object-fit:cover;display:block;}
     .sv-bubble-img{width:100%;max-height:56vh;object-fit:contain;border:3px solid var(--ink);border-radius:16px;background:#fff;display:block;margin:10px 0;}
+    .sv-gallery-wrap{position:relative;margin:10px 0;touch-action:pan-y;user-select:none;}
+    .sv-gallery-wrap .sv-bubble-img{margin:0;}
+    .sv-nav-btn{position:absolute;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:2.5px solid var(--ink);background:rgba(255,252,246,.92);color:var(--ink);font-size:20px;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.15);z-index:2;transition:transform .12s ease;}
+    .sv-nav-btn:active{transform:translateY(-50%) scale(.9);}
+    .sv-nav-prev{left:8px;}
+    .sv-nav-next{right:8px;}
+    .sv-modal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+    .sv-modal-counter{font-size:11px;font-weight:800;color:var(--ocean-deep);background:var(--gold-light);border:2px solid var(--ink);border-radius:999px;padding:2px 9px;white-space:nowrap;}
     .tl-menu{margin-top:9px;border:2.5px solid var(--ink);border-radius:14px;background:var(--paper);overflow:hidden;}
     .tl-menu summary{list-style:none;cursor:pointer;padding:8px 12px;background:var(--gold-light);font-size:13px;font-weight:800;color:var(--ink);display:flex;align-items:center;justify-content:space-between;gap:8px;user-select:none;}
     .tl-menu summary::-webkit-details-marker{display:none;}
@@ -1719,11 +1727,18 @@
 
 <!-- Souvenir Image Bubble Modal -->
 <div class="modal-overlay" id="sv-img-modal" onclick="if(event.target.id==='sv-img-modal')closeSouvenirModal()">
-  <div class="modal-card" style="padding:18px;">
-    <div class="text-xs font-bold" style="color:var(--lagoon); letter-spacing:1px;">🎁 伴手禮參考圖</div>
+  <div class="modal-card" id="sv-modal-card" style="padding:18px;">
+    <div class="sv-modal-head">
+      <div id="sv-modal-badge" class="text-xs font-bold" style="color:var(--lagoon); letter-spacing:1px;">🎁 伴手禮參考圖</div>
+      <div id="sv-modal-counter" class="sv-modal-counter" style="display:none;"></div>
+    </div>
     <h3 id="sv-modal-title" class="font-bold mt-2" style="font-size:17px; color:var(--ocean-deep);"></h3>
     <div id="sv-modal-note" class="text-xs text-muted mt-1"></div>
-    <img id="sv-modal-img" class="sv-bubble-img" alt="伴手禮圖片">
+    <div class="sv-gallery-wrap">
+      <button type="button" id="sv-nav-prev" class="sv-nav-btn sv-nav-prev" onclick="stepBubbleImg(-1)" aria-label="上一張" style="display:none;">‹</button>
+      <img id="sv-modal-img" class="sv-bubble-img" alt="參考圖片">
+      <button type="button" id="sv-nav-next" class="sv-nav-btn sv-nav-next" onclick="stepBubbleImg(1)" aria-label="下一張" style="display:none;">›</button>
+    </div>
     <button class="btn btn-gold btn-block" onclick="closeSouvenirModal()">關閉</button>
   </div>
 </div>
@@ -2501,14 +2516,50 @@ function renderOrderMenu() {
   document.getElementById('cart-count').textContent = totalYen > 0 ? `${totalCount}（約 ¥${totalYen.toLocaleString()}）` : String(totalCount);
 }
 
+let bubbleGallery = [];
+let bubbleGalleryIdx = 0;
+
+function renderBubbleImg() {
+  const cur = bubbleGallery[bubbleGalleryIdx];
+  if (!cur) return;
+  document.getElementById('sv-modal-badge').textContent = cur.badge || '🖼️ 參考圖';
+  document.getElementById('sv-modal-title').textContent = cur.title || '';
+  document.getElementById('sv-modal-note').textContent = cur.note || '';
+  document.getElementById('sv-modal-img').src = cur.image;
+  const multi = bubbleGallery.length > 1;
+  const counterEl = document.getElementById('sv-modal-counter');
+  counterEl.style.display = multi ? 'inline-block' : 'none';
+  if (multi) counterEl.textContent = `${bubbleGalleryIdx + 1} / ${bubbleGallery.length} ・ 左右滑切換`;
+  document.getElementById('sv-nav-prev').style.display = multi ? 'flex' : 'none';
+  document.getElementById('sv-nav-next').style.display = multi ? 'flex' : 'none';
+}
+
+function stepBubbleImg(delta) {
+  if (bubbleGallery.length <= 1) return;
+  bubbleGalleryIdx = (bubbleGalleryIdx + delta + bubbleGallery.length) % bubbleGallery.length;
+  renderBubbleImg();
+}
+
 function openOrderImgModal(id) {
-  const allItems = Object.values(ORDER_MENUS).flat();
-  const item = allItems.find(i => i.id === id);
-  if (!item || !item.image) return;
-  const priceStr = (item.price !== '' && item.price != null) ? `¥${Number(item.price).toLocaleString()}` : '';
-  document.getElementById('sv-modal-title').textContent = `${item.zh}${priceStr ? ' ・ ' + priceStr : ''}`;
-  document.getElementById('sv-modal-note').textContent = [item.jp, item.note].filter(Boolean).join(' ｜ ');
-  document.getElementById('sv-modal-img').src = item.image;
+  let matchedMenu = null;
+  let target = null;
+  for (const list of Object.values(ORDER_MENUS)) {
+    const found = list.find(i => i.id === id);
+    if (found) { matchedMenu = list; target = found; break; }
+  }
+  if (!target || !target.image) return;
+  const sameCat = matchedMenu.filter(i => i.cat === target.cat && i.image);
+  bubbleGallery = sameCat.map(i => {
+    const priceStr = (i.price !== '' && i.price != null) ? `¥${Number(i.price).toLocaleString()}` : '';
+    return {
+      badge: `🍽️ ${i.cat || '餐點參考圖'}`,
+      title: `${i.zh}${priceStr ? ' ・ ' + priceStr : ''}`,
+      note: [i.jp, i.note].filter(Boolean).join(' ｜ '),
+      image: i.image
+    };
+  });
+  bubbleGalleryIdx = Math.max(0, sameCat.findIndex(i => i.id === id));
+  renderBubbleImg();
   document.getElementById('sv-img-modal').classList.add('open');
 }
 
@@ -3279,13 +3330,46 @@ function renderSouvenirs() {
 }
 
 function openSouvenirModal(id) {
-  const item = getSouvenirList().find(i => i.id === id);
-  if (!item || !item.image) return;
-  document.getElementById('sv-modal-title').textContent = item.name || '';
-  document.getElementById('sv-modal-note').textContent = item.note || '';
-  document.getElementById('sv-modal-img').src = item.image;
+  const withImg = getSouvenirList().filter(i => i.image);
+  const idx = withImg.findIndex(i => i.id === id);
+  if (idx === -1) return;
+  bubbleGallery = withImg.map(i => ({
+    badge: '🎁 伴手禮參考圖',
+    title: i.name || '',
+    note: i.note || '',
+    image: i.image
+  }));
+  bubbleGalleryIdx = idx;
+  renderBubbleImg();
   document.getElementById('sv-img-modal').classList.add('open');
 }
+
+(function initBubbleSwipe() {
+  const card = document.getElementById('sv-modal-card');
+  if (!card) return;
+  let startX = 0, startY = 0;
+  card.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1) return;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+  }, { passive: true });
+  card.addEventListener('touchend', e => {
+    if (!document.getElementById('sv-img-modal').classList.contains('open')) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - startX;
+    const dy = t.clientY - startY;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+      stepBubbleImg(dx < 0 ? 1 : -1);
+    }
+  }, { passive: true });
+  document.addEventListener('keydown', e => {
+    const modal = document.getElementById('sv-img-modal');
+    if (!modal || !modal.classList.contains('open')) return;
+    if (e.key === 'ArrowLeft') stepBubbleImg(-1);
+    else if (e.key === 'ArrowRight') stepBubbleImg(1);
+    else if (e.key === 'Escape') closeSouvenirModal();
+  });
+})();
 
 function closeSouvenirModal() {
   document.getElementById('sv-img-modal').classList.remove('open');
