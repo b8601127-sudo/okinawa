@@ -1049,23 +1049,28 @@
     #order-cat-pills {
       user-select: none;
       -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: pan-x;
     }
     #order-cat-pills .pill {
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
       transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
     }
     #order-cat-pills.reordering {
       touch-action: none;
     }
     #order-cat-pills.reordering .pill:not(.pill-dragging) {
-      opacity: 0.68;
+      opacity: 0.62;
     }
     #order-cat-pills .pill.pill-dragging {
-      transform: scale(1.07);
-      box-shadow: 0 6px 14px rgba(62, 58, 57, 0.28);
-      opacity: 0.95;
+      transform: scale(1.08);
+      box-shadow: 0 6px 16px rgba(62, 58, 57, 0.32);
+      outline: 2px solid var(--ocean-deep);
+      outline-offset: 1px;
+      opacity: 0.98;
       z-index: 10;
       position: relative;
       cursor: grabbing;
@@ -4315,27 +4320,103 @@ function initOrderPillDrag() {
   row.dataset.dragBound = '1';
   restoreOrderPillOrder();
 
+  const LONG_PRESS_MS = 320;
+  const TOUCH_MOVE_TOLERANCE = 14;
+  const MOUSE_MOVE_TOLERANCE = 8;
+  const EDGE_ZONE = 44;
+
   let pressTimer = null;
   let draggingEl = null;
   let startX = 0, startY = 0;
+  let lastClientX = 0;
   let suppressClick = false;
-  let activePointerId = null;
+  let activeTouchId = null;
+  let mouseDownActive = false;
+  let lastTouchTime = 0;
+  let autoScrollRaf = null;
 
   const clearTimer = () => {
     if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
   };
 
+  const stopAutoScroll = () => {
+    if (autoScrollRaf) { cancelAnimationFrame(autoScrollRaf); autoScrollRaf = null; }
+  };
+
+  const reorderByClientX = (clientX) => {
+    if (!draggingEl) return;
+    const pills = Array.from(row.querySelectorAll('.pill[data-cat]'));
+    const curIdx = pills.indexOf(draggingEl);
+    for (let i = 0; i < pills.length; i++) {
+      if (i === curIdx) continue;
+      const rect = pills[i].getBoundingClientRect();
+      const midX = rect.left + rect.width / 2;
+      if (i < curIdx && clientX < midX) {
+        row.insertBefore(draggingEl, pills[i]);
+        break;
+      } else if (i > curIdx && clientX > midX) {
+        row.insertBefore(draggingEl, pills[i].nextSibling);
+        break;
+      }
+    }
+  };
+
+  const tickAutoScroll = () => {
+    if (!draggingEl) { stopAutoScroll(); return; }
+    const rect = row.getBoundingClientRect();
+    let delta = 0;
+    if (lastClientX < rect.left + EDGE_ZONE) {
+      delta = -Math.max(3, Math.round(((rect.left + EDGE_ZONE - lastClientX) / EDGE_ZONE) * 10));
+    } else if (lastClientX > rect.right - EDGE_ZONE) {
+      delta = Math.max(3, Math.round(((lastClientX - (rect.right - EDGE_ZONE)) / EDGE_ZONE) * 10));
+    }
+    if (delta !== 0) {
+      row.scrollLeft += delta;
+      reorderByClientX(lastClientX);
+      autoScrollRaf = requestAnimationFrame(tickAutoScroll);
+    } else {
+      autoScrollRaf = null;
+    }
+  };
+
+  const ensureAutoScroll = () => {
+    if (!draggingEl) return;
+    const rect = row.getBoundingClientRect();
+    if (lastClientX < rect.left + EDGE_ZONE || lastClientX > rect.right - EDGE_ZONE) {
+      if (!autoScrollRaf) autoScrollRaf = requestAnimationFrame(tickAutoScroll);
+    } else {
+      stopAutoScroll();
+    }
+  };
+
+  const startDrag = (pill) => {
+    draggingEl = pill;
+    pill.classList.add('pill-dragging');
+    row.classList.add('reordering');
+    if (navigator.vibrate) { try { navigator.vibrate(25); } catch (err) {} }
+  };
+
   const finishDrag = () => {
     clearTimer();
-    if (!draggingEl) return;
+    stopAutoScroll();
+    activeTouchId = null;
+    mouseDownActive = false;
+    if (!draggingEl) return false;
     draggingEl.classList.remove('pill-dragging');
     row.classList.remove('reordering');
     const order = Array.from(row.querySelectorAll('.pill[data-cat]')).map(el => el.dataset.cat);
     try { localStorage.setItem(ORDER_CAT_ORDER_KEY, JSON.stringify(order)); } catch (e) {}
     draggingEl = null;
-    activePointerId = null;
     suppressClick = true;
-    setTimeout(() => { suppressClick = false; }, 120);
+    setTimeout(() => { suppressClick = false; }, 350);
+    return true;
+  };
+
+  const findTouch = (touchList, id) => {
+    for (let i = 0; i < touchList.length; i++) {
+      if (touchList[i].identifier === id) return touchList[i];
+    }
+    return null;
   };
 
   row.addEventListener('click', e => {
@@ -4349,49 +4430,99 @@ function initOrderPillDrag() {
     if (e.target.closest('.pill')) e.preventDefault();
   });
 
-  row.addEventListener('pointerdown', e => {
-    const pill = e.target.closest('.pill[data-cat]');
-    if (!pill || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    startX = e.clientX;
-    startY = e.clientY;
-    activePointerId = e.pointerId;
-    clearTimer();
-    pressTimer = setTimeout(() => {
-      draggingEl = pill;
-      pill.classList.add('pill-dragging');
-      row.classList.add('reordering');
-      try { pill.setPointerCapture(activePointerId); } catch (err) {}
-      if (navigator.vibrate) { try { navigator.vibrate(25); } catch (err) {} }
-    }, 360);
+  row.addEventListener('selectstart', e => {
+    if (e.target.closest('.pill')) e.preventDefault();
   });
 
-  row.addEventListener('pointermove', e => {
+  /* === Touch Events (iPhone Safari / Android 觸控專用) === */
+  row.addEventListener('touchstart', e => {
+    lastTouchTime = Date.now();
+    if (e.touches.length !== 1) {
+      finishDrag();
+      return;
+    }
+    const pill = e.target.closest('.pill[data-cat]');
+    if (!pill) return;
+    const t = e.touches[0];
+    startX = t.clientX;
+    startY = t.clientY;
+    lastClientX = t.clientX;
+    activeTouchId = t.identifier;
+    clearTimer();
+    pressTimer = setTimeout(() => {
+      pressTimer = null;
+      startDrag(pill);
+    }, LONG_PRESS_MS);
+  }, { passive: true });
+
+  row.addEventListener('touchmove', e => {
+    lastTouchTime = Date.now();
+    if (activeTouchId === null) return;
+    const t = findTouch(e.touches, activeTouchId);
+    if (!t) return;
     if (pressTimer && !draggingEl) {
-      if (Math.hypot(e.clientX - startX, e.clientY - startY) > 8) {
+      if (Math.hypot(t.clientX - startX, t.clientY - startY) > TOUCH_MOVE_TOLERANCE) {
         clearTimer();
+        activeTouchId = null;
       }
       return;
     }
-    if (!draggingEl || e.pointerId !== activePointerId) return;
+    if (!draggingEl) return;
     e.preventDefault();
-    const pills = Array.from(row.querySelectorAll('.pill[data-cat]'));
-    const curIdx = pills.indexOf(draggingEl);
-    for (let i = 0; i < pills.length; i++) {
-      if (i === curIdx) continue;
-      const rect = pills[i].getBoundingClientRect();
-      const midX = rect.left + rect.width / 2;
-      if (i < curIdx && e.clientX < midX) {
-        row.insertBefore(draggingEl, pills[i]);
-        break;
-      } else if (i > curIdx && e.clientX > midX) {
-        row.insertBefore(draggingEl, pills[i].nextSibling);
-        break;
-      }
-    }
+    lastClientX = t.clientX;
+    reorderByClientX(t.clientX);
+    ensureAutoScroll();
   }, { passive: false });
 
-  row.addEventListener('pointerup', finishDrag);
-  row.addEventListener('pointercancel', finishDrag);
+  row.addEventListener('touchend', e => {
+    lastTouchTime = Date.now();
+    if (activeTouchId !== null && !findTouch(e.changedTouches, activeTouchId)) return;
+    const wasDragging = finishDrag();
+    if (wasDragging) e.preventDefault();
+  }, { passive: false });
+
+  row.addEventListener('touchcancel', () => {
+    lastTouchTime = Date.now();
+    finishDrag();
+  }, { passive: true });
+
+  /* === Mouse Events (桌機滑鼠支援) === */
+  row.addEventListener('mousedown', e => {
+    if (Date.now() - lastTouchTime < 700) return;
+    if (e.button !== 0) return;
+    const pill = e.target.closest('.pill[data-cat]');
+    if (!pill) return;
+    startX = e.clientX;
+    startY = e.clientY;
+    lastClientX = e.clientX;
+    mouseDownActive = true;
+    clearTimer();
+    pressTimer = setTimeout(() => {
+      pressTimer = null;
+      if (mouseDownActive) startDrag(pill);
+    }, LONG_PRESS_MS);
+  });
+
+  window.addEventListener('mousemove', e => {
+    if (!mouseDownActive) return;
+    if (pressTimer && !draggingEl) {
+      if (Math.hypot(e.clientX - startX, e.clientY - startY) > MOUSE_MOVE_TOLERANCE) {
+        clearTimer();
+        mouseDownActive = false;
+      }
+      return;
+    }
+    if (!draggingEl) return;
+    e.preventDefault();
+    lastClientX = e.clientX;
+    reorderByClientX(e.clientX);
+    ensureAutoScroll();
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (!mouseDownActive && !draggingEl) return;
+    finishDrag();
+  });
 }
 
 /* ===== 行程頁 D1 / D2 / D3 左右滑動切換 ===== */
