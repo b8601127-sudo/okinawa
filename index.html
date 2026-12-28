@@ -874,7 +874,7 @@
     .check-row input[type=checkbox]{accent-color:var(--coral);}
     .hero-card{padding:14px 16px 16px;background:var(--paper);color:var(--ink);}
     .hero-card::after{display:none;}
-    .hero-art{display:block;width:100%;height:auto;margin:0 0 8px;border:2.5px solid var(--ink);border-radius:16px;background:var(--paper);}
+    .hero-art{display:block;width:100%;height:auto;margin:0 0 8px;border:2.5px solid var(--ink);border-radius:16px;background:var(--paper);cursor:zoom-in;transition:transform .14s ease;}.hero-art:active{transform:scale(.985);}
     .hero-badge{background:var(--yellow);border:2.5px solid var(--ink);color:var(--ink);}
     .hero-title{font-weight:900;color:var(--ink);}
     .hero-meta{border-top:2.5px dashed var(--ink);opacity:1;}
@@ -936,21 +936,30 @@
     .pack-add{padding:8px 14px;}
     .sub-tabs-4{grid-template-columns:repeat(5,1fr);}
     .sub-tabs-4 .sub-tab-btn{padding-left:2px;padding-right:2px;font-size:12px;}
-    .near-chips{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px;}
-    .near-chip{display:flex;align-items:center;gap:6px;padding:10px 12px;border:3px solid var(--ink);border-radius:16px;background:var(--yellow);color:var(--ink);font-weight:700;font-size:14px;text-decoration:none;}
-    .near-chip:nth-child(4n+2),.near-chip:nth-child(4n+3){background:var(--aqua);}
-    .near-chip span{font-size:18px;}
+    .near-chips{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:10px;}
+    .near-chip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 2px;border:2.5px solid var(--ink);border-radius:12px;background:var(--yellow);color:var(--ink);font-weight:700;font-size:11px;line-height:1.15;text-decoration:none;white-space:nowrap;overflow:hidden;}
+    .near-chip:nth-child(even){background:var(--aqua);}
+    .near-chip span{font-size:16px;line-height:1;}
     .near-svg{display:block;width:100%;height:auto;touch-action:none;background:var(--aqua);}
     .near-ctrl{display:flex;gap:8px;}.near-ctrl .btn{flex:1;padding:8px 4px;font-size:14px;}
     .me-pulse{transform-box:fill-box;transform-origin:center;animation:nearPulse 1.6s ease-out infinite;}
     @keyframes nearPulse{0%{transform:scale(.5);opacity:.6}100%{transform:scale(1.6);opacity:0}}
-    button.near-chip{font-family:inherit;cursor:pointer;text-align:left;}
+    button.near-chip{font-family:inherit;cursor:pointer;text-align:center;}
     .near-chip.on{background:var(--coral)!important;}
     .near-data{margin-top:12px;padding-top:10px;border-top:2.5px dashed var(--ink);}
     .near-link{display:block;text-align:center;text-decoration:none;margin-top:8px;padding:8px;font-size:13px;}
-    .near-row{display:flex;gap:6px;align-items:stretch;margin-bottom:6px;}
-    .near-row-main{flex:1;min-width:0;text-align:left;border:3px solid var(--ink);border-radius:14px;background:var(--paper);padding:8px 10px;display:flex;flex-direction:column;gap:2px;font-family:inherit;color:var(--ink);}
-    .near-go{display:flex;align-items:center;padding:0 12px;border:3px solid var(--ink);border-radius:14px;background:var(--green);color:var(--ink);font-weight:700;font-size:13px;text-decoration:none;}
+    .near-results-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:6px;}
+    .near-row{display:flex;flex-direction:column;gap:4px;border:2.5px solid var(--ink);border-radius:12px;background:var(--paper);padding:7px 8px;min-width:0;}
+    .near-row-main{flex:1;min-width:0;text-align:left;border:none;background:transparent;padding:0;display:flex;flex-direction:column;gap:2px;font-family:inherit;color:var(--ink);cursor:pointer;}
+    .near-row-main b{font-size:12px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;}
+    .near-row-foot{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:auto;padding-top:3px;border-top:1.5px dashed var(--border-light);}
+    .near-go{display:inline-flex;align-items:center;justify-content:center;padding:2px 7px;border:2px solid var(--ink);border-radius:8px;background:var(--green);color:var(--ink);font-weight:700;font-size:11px;text-decoration:none;flex-shrink:0;}
+    .gh-config-details{margin-bottom:12px;border:2.5px solid var(--ink);border-radius:14px;background:var(--bg-sand-dark);padding:9px 12px;}
+    .gh-config-details summary{font-size:13px;font-weight:800;color:var(--ocean-deep);cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;user-select:none;}
+    .gh-config-details summary::-webkit-details-marker{display:none;}
+    .gh-config-details[open] .gh-cfg-chev{transform:rotate(180deg);}
+    .gh-cfg-chev{transition:transform .2s ease;flex-shrink:0;}
+    .gh-config-body{margin-top:10px;padding-top:10px;border-top:2px dashed var(--ink);}
     .lbl-detail{display:none;}
     #map-stage.z-in .lbl-detail,.near-svg.z-in .lbl-detail{display:block;}
     #map-stage.z-in .lbl-region,.near-svg.z-in .lbl-region{display:none;}
@@ -1113,7 +1122,7 @@
        ========================================================= -->
   <section id="tab-trip" class="tab-page active">
     <div class="hero-card">
-      <img class="hero-art" data-slot-src="meta.heroImage" data-slot-alt="meta.heroAlt" alt="" width="1280" height="549" decoding="async">
+      <img class="hero-art" id="hero-art-img" data-slot-src="meta.heroImage" data-slot-alt="meta.heroAlt" alt="" width="1280" height="549" decoding="async" onclick="openHeroImgModal()" title="點擊放大觀看">
       <div class="hero-top-row">
         <div class="hero-badge" data-slot="meta.badge"></div>
         <div class="hero-sun-meta">
@@ -1575,41 +1584,49 @@
         </div>
         <p class="text-xs text-muted mb-3">將行程資料同步至你的 GitHub 私人倉庫，主網頁可安心公開，隱私資料完全獨立保存。</p>
 
-        <div class="form-row-2">
-          <div class="form-group">
-            <label class="form-label">GitHub 帳號 (Owner)</label>
-            <input type="text" class="form-input" id="gh-owner" placeholder="your-username" autocomplete="off">
-          </div>
-          <div class="form-group">
-            <label class="form-label">私人倉庫 (Private Repo)</label>
-            <input type="text" class="form-input" id="gh-repo" placeholder="okinawa-trip-data" autocomplete="off">
-          </div>
-        </div>
+        <details class="gh-config-details" id="gh-config-details" open>
+          <summary>
+            <span id="gh-config-summary-text">⚙️ GitHub 連線設定（尚未完成）</span>
+            <span class="gh-cfg-chev">▾</span>
+          </summary>
+          <div class="gh-config-body">
+            <div class="form-row-2">
+              <div class="form-group">
+                <label class="form-label">GitHub 帳號 (Owner)</label>
+                <input type="text" class="form-input" id="gh-owner" placeholder="your-username" autocomplete="off">
+              </div>
+              <div class="form-group">
+                <label class="form-label">私人倉庫 (Private Repo)</label>
+                <input type="text" class="form-input" id="gh-repo" placeholder="okinawa-trip-data" autocomplete="off">
+              </div>
+            </div>
 
-        <div class="form-row-2">
-          <div class="form-group">
-            <label class="form-label">檔案路徑 (File Path)</label>
-            <input type="text" class="form-input" id="gh-path" value="trip_data.json" autocomplete="off">
-          </div>
-          <div class="form-group">
-            <label class="form-label">分支名稱 (Branch)</label>
-            <input type="text" class="form-input" id="gh-branch" value="main" autocomplete="off">
-          </div>
-        </div>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label class="form-label">檔案路徑 (File Path)</label>
+                <input type="text" class="form-input" id="gh-path" value="trip_data.json" autocomplete="off">
+              </div>
+              <div class="form-group">
+                <label class="form-label">分支名稱 (Branch)</label>
+                <input type="text" class="form-input" id="gh-branch" value="main" autocomplete="off">
+              </div>
+            </div>
 
-        <div class="form-group">
-          <label class="form-label">Personal Access Token (Fine-grained PAT)</label>
-          <div class="token-input-wrap">
-            <input type="password" class="form-input" id="gh-token" placeholder="github_pat_..." autocomplete="off">
-            <button type="button" class="token-toggle-btn" id="gh-token-toggle" onclick="toggleGhTokenVisibility()">顯示</button>
-          </div>
-          <div class="text-xs text-muted mt-2">🔒 僅儲存在本機瀏覽器（獨立 key），絕不會寫入同步的 JSON 檔案。</div>
-        </div>
+            <div class="form-group">
+              <label class="form-label">Personal Access Token (Fine-grained PAT)</label>
+              <div class="token-input-wrap">
+                <input type="password" class="form-input" id="gh-token" placeholder="github_pat_..." autocomplete="off">
+                <button type="button" class="token-toggle-btn" id="gh-token-toggle" onclick="toggleGhTokenVisibility()">顯示</button>
+              </div>
+              <div class="text-xs text-muted mt-2">🔒 僅儲存在本機瀏覽器（獨立 key），絕不會寫入同步的 JSON 檔案。</div>
+            </div>
 
-        <div class="flex gap-2 mb-3">
-          <button class="btn btn-soft" style="flex:1;" onclick="saveGhConfig()">💾 儲存設定</button>
-          <button class="btn btn-danger btn-sm" onclick="clearGhToken()">🗑️ 清除本機 Token</button>
-        </div>
+            <div class="flex gap-2">
+              <button class="btn btn-soft" style="flex:1;" onclick="saveGhConfig()">💾 儲存並收合</button>
+              <button class="btn btn-danger btn-sm" onclick="clearGhToken()">🗑️ 清除本機 Token</button>
+            </div>
+          </div>
+        </details>
 
         <div class="flex flex-col gap-2">
           <button class="btn btn-primary btn-block" id="btn-gh-push" onclick="pushToGitHub()">☁️ 上傳至 GitHub (覆蓋雲端)</button>
@@ -1627,21 +1644,6 @@
             <li>展開下方 <strong>Repository permissions</strong>，將 <strong>Contents</strong> 設為 <strong>Read and write</strong>，產生後複製貼上即可。</li>
           </ol>
         </details>
-      </div>
-
-      <div class="card">
-        <h3 class="font-bold mb-2" style="color:var(--ocean-deep);">📤 匯出備份設定檔</h3>
-        <p class="text-xs text-muted mb-3">可將目前所有修改好的行程與待辦匯出為 JSON 文字或檔案，方便傳給同行旅伴同步！</p>
-        <div class="flex gap-2">
-          <button class="btn btn-primary" style="flex:1;" onclick="copyBackupJSON()">📋 複製 JSON</button>
-          <button class="btn btn-deep" style="flex:1;" onclick="downloadBackupJSON()">⬇️ 下載 .json</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3 class="font-bold mb-2" style="color:var(--ocean-deep);">📥 匯入還原設定檔</h3>
-        <textarea class="form-textarea mb-2" id="import-json-input" placeholder="請貼上先前匯出的 JSON 設定檔內容..."></textarea>
-        <button class="btn btn-gold btn-block" onclick="importBackupJSON()">還原此設定檔</button>
       </div>
 
       <div class="card" style="border-color:#FECACA;">
@@ -2850,16 +2852,16 @@ function nearShowResults() {
   if (!db) { box.innerHTML = `<p class="text-xs text-muted">${c[0]} ${c[1]}：還沒有離線資料，請先按下面的「下載離線資料」。</p>${g}`; return; }
   const refPos = nearPos || (nearMap ? { lat: nearMap.getCenter().lat, lng: nearMap.getCenter().lng } : { lat: 26.5, lng: 127.98 });
   const allMatch = db.pois.filter(p => p[0] === key).map(p => ({ p, d: nearDist(refPos, { lat: p[2], lng: p[3] }) })).sort((a, b) => a.d - b.d);
-  const list = allMatch.slice(0, 12);
+  const list = allMatch.slice(0, 6);
   if (!list.length) { box.innerHTML = `<p class="text-xs text-muted">離線資料裡沒有「${c[1]}」。</p>${g}`; return; }
   const note = nearPos
     ? (list[0].d > 50 ? `<p class="text-xs text-muted">你目前離沖繩很遠，以下是離你最近的資料。</p>` : '')
-    : `<p class="text-xs text-muted">未定位：已依目前地圖中心顯示附近結果（地圖上同步標示）。</p>`;
-  const titleText = nearPos ? `${c[0]} 離你最近的${c[1]}（離線）` : `${c[0]} 地圖附近的${c[1]}（離線）`;
-  box.innerHTML = `<div class="font-bold text-sm" style="margin-bottom:6px;">${titleText}</div>${note}` + list.map((o, i) =>
-    `<div class="near-row"><button class="near-row-main" onclick="nearFocus(${o.p[2]},${o.p[3]})"><b>${i + 1}. ${escapeHtml(o.p[1] || c[1])}</b><span class="text-xs text-muted">${nearPos ? nearFmt(o.d) : '距地圖中心 ' + nearFmt(o.d)}</span></button><a class="near-go" href="https://www.google.com/maps/dir/?api=1&destination=${o.p[2]},${o.p[3]}" target="_blank" rel="noopener">導航</a></div>`).join('') + g;
+    : `<p class="text-xs text-muted">未定位：已依目前地圖中心顯示最近 6 筆（地圖上同步標示）。</p>`;
+  const titleText = nearPos ? `${c[0]} 離你最近的${c[1]}（前 6 筆）` : `${c[0]} 地圖附近的${c[1]}（前 6 筆）`;
+  box.innerHTML = `<div class="font-bold text-sm" style="margin-bottom:6px;">${titleText}</div>${note}<div class="near-results-grid">` + list.map((o, i) =>
+    `<div class="near-row"><button class="near-row-main" onclick="nearFocus(${o.p[2]},${o.p[3]})"><b>${i + 1}. ${escapeHtml(o.p[1] || c[1])}</b></button><div class="near-row-foot"><span class="text-xs text-muted">${nearFmt(o.d)}</span><a class="near-go" href="https://www.google.com/maps/dir/?api=1&destination=${o.p[2]},${o.p[3]}" target="_blank" rel="noopener">導航</a></div></div>`).join('') + `</div>` + g;
   allMatch.slice(0, 30).forEach((o, i) => {
-    const label = i < 12 ? String(i + 1) : '•';
+    const label = i < 6 ? String(i + 1) : '•';
     tmMark('poi' + i, o.p[2], o.p[3], `<span class="tm-pin poi">${label}</span>`, o.p[1] || c[1]);
   });
 }
@@ -3303,6 +3305,22 @@ function renderSouvenirs() {
     }).join('');
   }
   document.getElementById('souvenir-count').textContent = `已買 ${done} / ${list.length}`;
+}
+
+function openHeroImgModal() {
+  const img = document.getElementById('hero-art-img');
+  if (!img || !img.src) return;
+  const title = (cloudDoc && cloudDoc.meta && (cloudDoc.meta.title || cloudDoc.meta.badge)) || '沖繩慢旅';
+  const note = (cloudDoc && cloudDoc.meta && cloudDoc.meta.subtitle) || img.alt || '';
+  bubbleGallery = [{
+    badge: '🖼️ 行程首圖',
+    title,
+    note,
+    image: img.src
+  }];
+  bubbleGalleryIdx = 0;
+  renderBubbleImg();
+  document.getElementById('sv-img-modal').classList.add('open');
 }
 
 function openSouvenirModal(id) {
@@ -3758,48 +3776,6 @@ function clearSouvenirImage(id) {
 }
 
 // 5. Backup & Restore
-function copyBackupJSON() {
-  const jsonStr = JSON.stringify(appData, null, 2);
-  copyText(jsonStr, '已複製 JSON 備份檔，可貼給旅伴或存於備忘錄');
-}
-
-function downloadBackupJSON() {
-  try {
-    const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'okinawa_trip_backup.json';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    showToast('已下載備份檔案');
-  } catch (e) {
-    showToast('下載失敗，請改用「複製 JSON」');
-  }
-}
-
-function importBackupJSON() {
-  const raw = document.getElementById('import-json-input').value.trim();
-  if (!raw) { showToast('請先貼上 JSON 設定檔內容'); return; }
-  try {
-    const parsed = JSON.parse(raw);
-    const nextApp = (parsed && parsed.schema === 2 && parsed.appData) ? parsed.appData : parsed;
-    if (!nextApp || !nextApp.itinerary || !nextApp.flights) throw new Error('Invalid format');
-    appData = Object.assign(getDefaultData(), nextApp);
-    saveData();
-    renderTripAll();
-    renderPack();
-    renderNavMapAndList();
-    renderSouvenirs();
-    document.getElementById('import-json-input').value = '';
-    showToast('設定檔還原成功！');
-  } catch (e) {
-    showToast('JSON 格式錯誤，請確認貼上內容完整');
-  }
-}
-
 function handleResetDefault() {
   const btn = document.getElementById('reset-default-btn');
   if (!resetConfirmStep) {
@@ -3870,20 +3846,37 @@ function getGhFormValues() {
   };
 }
 
+function syncGhConfigFold(forceCollapse) {
+  const det = document.getElementById('gh-config-details');
+  const txt = document.getElementById('gh-config-summary-text');
+  if (!det || !txt) return;
+  const v = getGhFormValues();
+  const isReady = !!(v.owner && v.repo && v.path && v.branch && v.token);
+  if (isReady) {
+    txt.textContent = `✅ GitHub 連線設定（${v.owner}/${v.repo}・點此修改）`;
+    if (forceCollapse !== false) det.open = false;
+  } else {
+    txt.textContent = '⚙️ GitHub 連線設定（請填寫連線資訊）';
+    det.open = true;
+  }
+}
+
 function loadGhConfig() {
   try {
     const raw = localStorage.getItem(GH_CONFIG_KEY);
-    if (!raw) return;
-    const cfg = JSON.parse(raw);
-    if (cfg.owner) document.getElementById('gh-owner').value = cfg.owner;
-    if (cfg.repo) document.getElementById('gh-repo').value = cfg.repo;
-    document.getElementById('gh-path').value = cfg.path || 'trip_data.json';
-    document.getElementById('gh-branch').value = cfg.branch || 'main';
-    if (cfg.token) document.getElementById('gh-token').value = cfg.token;
-    if (cfg.lastSync) {
-      setGhStatus(`🕒 上次同步時間：${cfg.lastSync}`, 'info');
+    if (raw) {
+      const cfg = JSON.parse(raw);
+      if (cfg.owner) document.getElementById('gh-owner').value = cfg.owner;
+      if (cfg.repo) document.getElementById('gh-repo').value = cfg.repo;
+      document.getElementById('gh-path').value = cfg.path || 'trip_data.json';
+      document.getElementById('gh-branch').value = cfg.branch || 'main';
+      if (cfg.token) document.getElementById('gh-token').value = cfg.token;
+      if (cfg.lastSync) {
+        setGhStatus(`🕒 上次同步時間：${cfg.lastSync}`, 'info');
+      }
     }
   } catch (e) {}
+  syncGhConfigFold(true);
 }
 
 function saveGhConfig(silent) {
@@ -3893,6 +3886,7 @@ function saveGhConfig(silent) {
     const prev = prevRaw ? JSON.parse(prevRaw) : {};
     const next = { ...prev, ...vals };
     localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(next));
+    syncGhConfigFold(true);
     if (!silent) {
       showToast('GitHub 同步設定已儲存於本機');
       setGhStatus('✅ 設定已儲存於本機瀏覽器（不會隨行程匯出）。', 'ok');
@@ -3935,6 +3929,7 @@ function clearGhToken() {
       localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(prev));
     }
   } catch (e) {}
+  syncGhConfigFold(false);
   setGhStatus('🗑️ 已清除本機儲存的 Personal Access Token。', 'info');
   showToast('已清除本機 Token');
 }
