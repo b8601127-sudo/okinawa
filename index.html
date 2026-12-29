@@ -6,8 +6,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="沖繩慢旅">
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
-  <link rel="icon" type="image/png" href="./apple-touch-icon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=2">
+  <link rel="icon" type="image/png" href="./apple-touch-icon.png?v=2">
   <title>旅遊手冊</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1096,6 +1096,39 @@
     }
     .slide-from-right { animation: slideFromRight 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
     .slide-from-left  { animation: slideFromLeft  0.24s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    /* Fullscreen Hero Image Lightbox (No Card, Pinch-Zoom & Pan) */
+    .hero-lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      background: rgba(10, 18, 28, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .hero-lightbox.open {
+      display: flex;
+    }
+    .hero-lightbox img {
+      max-width: 96vw;
+      max-height: 88vh;
+      width: auto;
+      height: auto;
+      display: block;
+      transform-origin: center center;
+      will-change: transform;
+      cursor: grab;
+      -webkit-user-drag: none;
+      pointer-events: auto;
+    }
+    .hero-lightbox img:active {
+      cursor: grabbing;
+    }
   </style>
 </head>
 <body>
@@ -1748,6 +1781,11 @@
     </div>
     <button class="btn btn-gold btn-block" onclick="closeSouvenirModal()">關閉</button>
   </div>
+</div>
+
+<!-- Fullscreen Hero Image Lightbox -->
+<div class="hero-lightbox" id="hero-lightbox" aria-hidden="true">
+  <img id="hero-lightbox-img" alt="行程首圖">
 </div>
 
 <!-- Toast Notification -->
@@ -3307,21 +3345,194 @@ function renderSouvenirs() {
   document.getElementById('souvenir-count').textContent = `已買 ${done} / ${list.length}`;
 }
 
-function openHeroImgModal() {
-  const img = document.getElementById('hero-art-img');
-  if (!img || !img.src) return;
-  const title = (cloudDoc && cloudDoc.meta && (cloudDoc.meta.title || cloudDoc.meta.badge)) || '沖繩慢旅';
-  const note = (cloudDoc && cloudDoc.meta && cloudDoc.meta.subtitle) || img.alt || '';
-  bubbleGallery = [{
-    badge: '🖼️ 行程首圖',
-    title,
-    note,
-    image: img.src
-  }];
-  bubbleGalleryIdx = 0;
-  renderBubbleImg();
-  document.getElementById('sv-img-modal').classList.add('open');
+let heroLbScale = 1, heroLbX = 0, heroLbY = 0;
+
+function applyHeroLightboxTransform(animate) {
+  const img = document.getElementById('hero-lightbox-img');
+  if (!img) return;
+  img.style.transition = animate ? 'transform 0.18s ease-out' : 'none';
+  img.style.transform = `translate3d(${heroLbX}px, ${heroLbY}px, 0) scale(${heroLbScale})`;
 }
+
+function openHeroImgModal() {
+  const srcImg = document.getElementById('hero-art-img');
+  const lb = document.getElementById('hero-lightbox');
+  const lbImg = document.getElementById('hero-lightbox-img');
+  if (!srcImg || !srcImg.src || !lb || !lbImg) return;
+  lbImg.src = srcImg.src;
+  lbImg.alt = srcImg.alt || '行程首圖';
+  heroLbScale = 1;
+  heroLbX = 0;
+  heroLbY = 0;
+  applyHeroLightboxTransform(false);
+  lb.classList.add('open');
+  lb.setAttribute('aria-hidden', 'false');
+}
+
+function closeHeroLightbox() {
+  const lb = document.getElementById('hero-lightbox');
+  if (!lb) return;
+  lb.classList.remove('open');
+  lb.setAttribute('aria-hidden', 'true');
+}
+
+(function initHeroLightbox() {
+  const lb = document.getElementById('hero-lightbox');
+  const img = document.getElementById('hero-lightbox-img');
+  if (!lb || !img) return;
+
+  let isDragging = false;
+  let isPinching = false;
+  let moved = false;
+  let startX = 0, startY = 0, origX = 0, origY = 0;
+  let pinchStartDist = 0, pinchStartScale = 1;
+  let pinchLastMidX = 0, pinchLastMidY = 0;
+  let lastTapTime = 0;
+
+  const getDist = (t1, t2) => Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+  const getMid = (t1, t2) => ({ x: (t1.clientX + t2.clientX) / 2, y: (t1.clientY + t2.clientY) / 2 });
+
+  const zoomAt = (nextScale, clientX, clientY, animate) => {
+    const clamped = Math.max(0.8, Math.min(6, nextScale));
+    const cx = window.innerWidth / 2;
+    const cy = window.innerHeight / 2;
+    const ratio = clamped / heroLbScale;
+    heroLbX = (clientX - cx) - ((clientX - cx) - heroLbX) * ratio;
+    heroLbY = (clientY - cy) - ((clientY - cy) - heroLbY) * ratio;
+    heroLbScale = clamped;
+    applyHeroLightboxTransform(animate);
+  };
+
+  // Touch: 1-finger pan, 2-finger pinch-to-zoom, double-tap zoom
+  lb.addEventListener('touchstart', e => {
+    if (!lb.classList.contains('open')) return;
+    if (e.touches.length === 1) {
+      isPinching = false;
+      isDragging = true;
+      moved = false;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      origX = heroLbX;
+      origY = heroLbY;
+    } else if (e.touches.length === 2) {
+      isDragging = false;
+      isPinching = true;
+      moved = true;
+      pinchStartDist = getDist(e.touches[0], e.touches[1]);
+      pinchStartScale = heroLbScale;
+      const mid = getMid(e.touches[0], e.touches[1]);
+      pinchLastMidX = mid.x;
+      pinchLastMidY = mid.y;
+    }
+  }, { passive: true });
+
+  lb.addEventListener('touchmove', e => {
+    if (!lb.classList.contains('open')) return;
+    e.preventDefault();
+    if (isPinching && e.touches.length === 2) {
+      const dist = getDist(e.touches[0], e.touches[1]);
+      if (pinchStartDist <= 0) return;
+      const mid = getMid(e.touches[0], e.touches[1]);
+      const nextScale = Math.max(0.8, Math.min(6, pinchStartScale * (dist / pinchStartDist)));
+      const cx = window.innerWidth / 2;
+      const cy = window.innerHeight / 2;
+      const ratio = nextScale / heroLbScale;
+      heroLbX = (mid.x - cx) - ((mid.x - cx) - heroLbX) * ratio + (mid.x - pinchLastMidX);
+      heroLbY = (mid.y - cy) - ((mid.y - cy) - heroLbY) * ratio + (mid.y - pinchLastMidY);
+      heroLbScale = nextScale;
+      pinchLastMidX = mid.x;
+      pinchLastMidY = mid.y;
+      applyHeroLightboxTransform(false);
+    } else if (isDragging && e.touches.length === 1) {
+      const dx = e.touches[0].clientX - startX;
+      const dy = e.touches[0].clientY - startY;
+      if (Math.hypot(dx, dy) > 4) moved = true;
+      heroLbX = origX + dx;
+      heroLbY = origY + dy;
+      applyHeroLightboxTransform(false);
+    }
+  }, { passive: false });
+
+  lb.addEventListener('touchend', e => {
+    if (!lb.classList.contains('open')) return;
+    if (e.touches.length === 1 && isPinching) {
+      isPinching = false;
+      isDragging = true;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      origX = heroLbX;
+      origY = heroLbY;
+      return;
+    }
+    if (e.touches.length === 0) {
+      const wasMoved = moved;
+      isDragging = false;
+      isPinching = false;
+      if (!wasMoved) {
+        if (e.target === lb) {
+          e.preventDefault();
+          closeHeroLightbox();
+          return;
+        }
+        const now = Date.now();
+        if (now - lastTapTime < 280) {
+          e.preventDefault();
+          const t = e.changedTouches[0];
+          if (heroLbScale > 1.2) {
+            heroLbScale = 1; heroLbX = 0; heroLbY = 0;
+            applyHeroLightboxTransform(true);
+          } else {
+            zoomAt(2.4, t.clientX, t.clientY, true);
+          }
+          lastTapTime = 0;
+        } else {
+          lastTapTime = now;
+        }
+      }
+    }
+  }, { passive: false });
+
+  // Desktop mouse drag, wheel zoom & click blank to close
+  lb.addEventListener('mousedown', e => {
+    if (!lb.classList.contains('open') || e.button !== 0) return;
+    isDragging = true;
+    moved = false;
+    startX = e.clientX;
+    startY = e.clientY;
+    origX = heroLbX;
+    origY = heroLbY;
+  });
+
+  window.addEventListener('mousemove', e => {
+    if (!isDragging || !lb.classList.contains('open')) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    if (Math.hypot(dx, dy) > 4) moved = true;
+    heroLbX = origX + dx;
+    heroLbY = origY + dy;
+    applyHeroLightboxTransform(false);
+  });
+
+  window.addEventListener('mouseup', e => {
+    if (!isDragging) return;
+    const wasMoved = moved;
+    isDragging = false;
+    if (!wasMoved && e.target === lb) {
+      closeHeroLightbox();
+    }
+  });
+
+  lb.addEventListener('wheel', e => {
+    if (!lb.classList.contains('open')) return;
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.18 : 0.85;
+    zoomAt(heroLbScale * factor, e.clientX, e.clientY, false);
+  }, { passive: false });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && lb.classList.contains('open')) closeHeroLightbox();
+  });
+})();
 
 function openSouvenirModal(id) {
   const withImg = getSouvenirList().filter(i => i.image);

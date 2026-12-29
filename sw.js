@@ -1,9 +1,11 @@
-/* Okinawa Slow Trip - Offline Service Worker (v2) */
-const CACHE_NAME = 'okinawa-app-shell-v2';
+/* Okinawa Slow Trip - Offline Service Worker (v3) */
+const CACHE_NAME = 'okinawa-app-shell-v3';
 
 const PRECACHE_URLS = [
   './',
   './index.html',
+  './apple-touch-icon.png?v=2',
+  './nearby_poi.json',
   'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',
   'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js',
   'https://unpkg.com/pmtiles@3.2.0/dist/pmtiles.js',
@@ -13,7 +15,7 @@ const PRECACHE_URLS = [
   'https://protomaps.github.io/basemaps-assets/fonts/Noto%20Sans%20Italic/0-255.pbf'
 ];
 
-// 安裝時預先快取網頁本體與地圖核心套件
+// 安裝時預先快取網頁本體、圖示、離線 POI 與地圖核心套件
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async cache => {
@@ -57,8 +59,14 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // 2. 網頁主體（導覽請求 / index.html）：網路優先，斷網退回快取
-  if (req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html')) {
+  // 2. 網頁主體、圖示與離線 POI：網路優先，斷網退回快取
+  if (
+    req.mode === 'navigate' ||
+    url.pathname.endsWith('/') ||
+    url.pathname.endsWith('/index.html') ||
+    url.pathname.endsWith('/nearby_poi.json') ||
+    url.pathname.endsWith('/apple-touch-icon.png')
+  ) {
     event.respondWith(
       fetch(req)
         .then(res => {
@@ -69,7 +77,7 @@ self.addEventListener('fetch', event => {
           return res;
         })
         .catch(() =>
-          caches.match(req).then(hit => hit || caches.match('./index.html') || caches.match('./'))
+          caches.match(req).then(hit => hit || (req.mode === 'navigate' ? (caches.match('./index.html') || caches.match('./')) : undefined))
         )
     );
     return;
