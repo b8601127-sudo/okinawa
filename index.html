@@ -1137,6 +1137,44 @@
     .hero-lightbox img:active {
       cursor: grabbing;
     }
+  
+    /* Airport Map (繪本風) */
+    .sub-tabs-3{display:grid;grid-template-columns:repeat(3,1fr);background:var(--bg-sand-dark);padding:4px;border-radius:12px;margin-bottom:12px;gap:4px;}
+    .ap-floor-bar{display:grid;grid-template-columns:repeat(4,1fr);background:var(--yellow);border:3px solid var(--ink);border-radius:18px;padding:4px;gap:4px;margin-bottom:10px;}
+    .ap-floor-btn{border:2.5px solid transparent;background:transparent;border-radius:12px;padding:7px 4px;font-size:13.5px;font-weight:900;color:var(--ink);cursor:pointer;transition:all .15s ease;}
+    .ap-floor-btn.active{background:var(--paper);border-color:var(--ink);}
+    .ap-term-row{display:flex;gap:6px;margin-bottom:10px;align-items:center;}
+    .ap-term-btn{flex:1;border:2.5px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:14px;padding:7px 8px;font-size:13px;font-weight:800;cursor:pointer;transition:all .14s ease;}
+    .ap-term-btn.active[data-term="0"]{background:#FDE3C8;border-color:var(--ink);}
+    .ap-term-btn.active[data-term="1"]{background:var(--aqua);border-color:var(--ink);}
+    .ap-fav-filter{border:2.5px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:14px;padding:7px 10px;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;}
+    .ap-fav-filter.active{background:#FFE4E6;color:#BE123C;border-color:#BE123C;}
+    #ap-view{width:100%;height:44vh;min-height:260px;max-height:420px;overflow:hidden;position:relative;touch-action:none;background:#fdf6dc;cursor:grab;user-select:none;-webkit-user-select:none;}
+    #ap-view:active{cursor:grabbing;}
+    #ap-stage{position:absolute;transform-origin:0 0;will-change:transform;}
+    #ap-stage img{display:block;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none;}
+    #ap-stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;}
+    .ap-m{cursor:pointer;}
+    .ap-m rect{fill:#d96b00;stroke:#fff;stroke-width:.35;transition:fill .15s ease, stroke .15s ease;}
+    .ap-i .ap-m rect{fill:#0068ad;}
+    .ap-m text.ap-id{fill:#fff;font:700 4.3px system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none;}
+    .ap-m line{stroke:#3E3A39;stroke-width:.35;}
+    .ap-m circle.ap-dot{fill:#3E3A39;}
+    .ap-m.fav rect{fill:#E11D48;stroke:#F6D27A;stroke-width:.85;}
+    .ap-m.on rect{stroke:#3E3A39;stroke-width:.95;}
+    .ap-m.fav.on rect{fill:#BE123C;stroke:#3E3A39;stroke-width:1.05;}
+    .ap-heart-badge{display:none;pointer-events:none;}
+    .ap-m.fav .ap-heart-badge{display:block;}
+    .ap-list-wrap{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+    .ap-shop-btn{border:2px solid var(--ink);border-left:5px solid #d96b00;background:var(--paper);color:var(--ink);border-radius:10px;padding:5px 9px;font-size:12.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:3px;}
+    .ap-list-wrap.ap-i .ap-shop-btn{border-left-color:#0068ad;}
+    .ap-shop-btn.fav{background:#FFE4E6;border-color:#BE123C;border-left-color:#E11D48;color:#9F1239;}
+    .ap-modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;}
+    .ap-fav-btn{width:40px;height:40px;border-radius:50%;border:2.5px solid var(--ink);background:var(--paper);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex-shrink:0;transition:transform .14s ease, background-color .15s ease, border-color .15s ease;}
+    .ap-fav-btn:active{transform:scale(.88);}
+    .ap-fav-btn.fav{background:#FFE4E6;border-color:#E11D48;color:#E11D48;}
+    .ap-fav-btn svg{width:22px;height:22px;}
+
   </style>
 </head>
 <body>
@@ -1268,9 +1306,10 @@
   <section id="tab-map" class="tab-page">
     <h2 style="font-size:19px; color:var(--ocean-deep); margin-bottom:10px;" data-slot="meta.mapTitle"></h2>
 
-    <div class="sub-tabs-2">
+    <div class="sub-tabs-3">
       <button class="sub-tab-btn active" id="map-sub-trip" onclick="switchMapTab('trip', this)">🗺️ 行程地圖</button>
       <button class="sub-tab-btn" id="map-sub-near" onclick="switchMapTab('near', this)">📍 找附近</button>
+      <button class="sub-tab-btn" id="map-sub-airport" onclick="switchMapTab('airport', this)">✈️ 機場地圖</button>
     </div>
 
     <div id="map-panel-trip" class="sub-panel active">
@@ -1351,6 +1390,41 @@
       <div class="card" id="near-nearest-card" style="display:none;">
         <h3 class="font-bold mb-2" style="color:var(--ocean-deep);">離你最近的行程地點</h3>
         <div id="near-nearest" class="text-sm" style="display:grid;gap:8px;"></div>
+      </div>
+    </div>
+    <div id="map-panel-airport" class="sub-panel">
+      <div class="ap-floor-bar" id="ap-floor-bar">
+        <button type="button" class="ap-floor-btn" data-f="1" onclick="apShow(1, apTerm)">1F</button>
+        <button type="button" class="ap-floor-btn active" data-f="2" onclick="apShow(2, apTerm)">2F</button>
+        <button type="button" class="ap-floor-btn" data-f="3" onclick="apShow(3, apTerm)">3F</button>
+        <button type="button" class="ap-floor-btn" data-f="4" onclick="apShow(4, apTerm)">4F</button>
+      </div>
+      <div class="ap-term-row">
+        <button type="button" class="ap-term-btn active" data-term="0" onclick="apShow(apFloor, 0)">國內線</button>
+        <button type="button" class="ap-term-btn" data-term="1" onclick="apShow(apFloor, 1)">國際線</button>
+        <button type="button" class="ap-fav-filter" id="ap-fav-filter" onclick="apToggleFavFilter()">❤️ 喜愛 (<span id="ap-fav-count">0</span>)</button>
+      </div>
+
+      <div class="map-wrapper">
+        <div class="map-controls">
+          <button type="button" class="map-ctrl-btn" onclick="apZoom(1.45)" title="放大">＋</button>
+          <button type="button" class="map-ctrl-btn" onclick="apZoom(1/1.45)" title="縮小">－</button>
+          <button type="button" class="map-ctrl-btn" onclick="apFit()" title="重置視角" style="font-size:12px;">重置</button>
+        </div>
+        <div id="ap-view"><div id="ap-stage"></div></div>
+        <div class="map-legend-bar">
+          <span><i class="legend-dot" style="background:#d96b00;"></i>國內線</span>
+          <span><i class="legend-dot" style="background:#0068ad;"></i>國際線</span>
+          <span><i class="legend-dot" style="background:#E11D48;border:1.5px solid #F6D27A;"></i>❤️ 喜愛店鋪</span>
+        </div>
+      </div>
+
+      <div class="card" style="padding:13px 14px;">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-sm" style="color:var(--ocean-deep);">🏪 本樓層店鋪號碼</span>
+          <span class="text-xs text-muted" id="ap-list-hint">點擊定位並開啟資訊卡</span>
+        </div>
+        <div id="ap-list" class="ap-list-wrap"></div>
       </div>
     </div>
   </section>
@@ -1805,6 +1879,24 @@
   <img id="hero-lightbox-img" alt="行程首圖">
 </div>
 
+
+<!-- Airport Shop Info Modal -->
+<div class="modal-overlay" id="ap-modal" onclick="if(event.target.id==='ap-modal')apCloseModal()">
+  <div class="modal-card" style="padding:18px; text-align:left;">
+    <div class="ap-modal-head">
+      <div>
+        <div id="ap-modal-badge" class="text-xs font-bold" style="color:var(--lagoon); letter-spacing:0.6px;">✈️ 那霸機場店鋪</div>
+        <h3 id="ap-modal-title" class="font-bold" style="font-size:19px; color:var(--ocean-deep); margin-top:2px;"></h3>
+      </div>
+      <button type="button" id="ap-fav-btn" class="ap-fav-btn" onclick="apToggleFavCurrent()" aria-label="標記喜愛" title="加入／取消喜愛">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+      </button>
+    </div>
+    <div id="ap-modal-body" style="margin:10px 0;"></div>
+    <button type="button" class="btn btn-gold btn-block" onclick="apCloseModal()">關閉</button>
+  </div>
+</div>
+
 <!-- Toast Notification -->
 <div id="toast" class="toast"></div>
 
@@ -1928,6 +2020,7 @@ function switchTab(tabName, btnEl) {
   window.scrollTo({ top: 0, behavior: 'instant' });
   if (tabName === 'map') {
     if (currentMapSubTab === 'near') { nearInit(); tmRender(); }
+    else if (currentMapSubTab === 'airport') { apInit(); }
     else if (mapModeCur === 'tile') { initMapLibre().then(() => { if (mlMap) { mlMap.resize(); mapFitTile(); } }); }
   }
 }
@@ -1949,13 +2042,14 @@ function switchListTab(name, btnEl) {
 
 function switchMapTab(name, btnEl) {
   currentMapSubTab = name;
-  const bar = document.querySelector('#tab-map .sub-tabs-2');
+  const bar = document.querySelector('#tab-map .sub-tabs-3');
   if (bar) bar.querySelectorAll('.sub-tab-btn').forEach(b => b.classList.remove('active'));
   const activeBtn = btnEl || document.getElementById('map-sub-' + name);
   if (activeBtn) activeBtn.classList.add('active');
   document.querySelectorAll('#tab-map .sub-panel').forEach(p => p.classList.remove('active'));
   document.getElementById('map-panel-' + name).classList.add('active');
   if (name === 'near') { nearInit(); tmRender(); }
+  else if (name === 'airport') { apInit(); }
   else if (mapModeCur === 'tile') { initMapLibre().then(() => { if (mlMap) { mlMap.resize(); mapFitTile(); } }); }
 }
 
@@ -4831,6 +4925,258 @@ function initTripSwipe() {
   }, { passive: true });
 
   tripSec.addEventListener('touchcancel', () => { tracking = false; }, { passive: true });
+}
+
+
+/* =========================================================
+   AIRPORT MAP (那霸機場 1F–4F 國內線/國際線 + 喜愛標記)
+   ========================================================= */
+let AP_F = null, AP_C = null, apLoadingPromise = null;
+const AP_DATA_URL = './airport_data.json';
+const AP_IDB_KEY = 'okinawa_airport_data_v1';
+const AP_FAV_KEY = 'okinawa_airport_favs_v1';
+let apFloor = 2, apTerm = 0, apK = 1, apX = 0, apY = 0;
+let apInited = false, apCurrentId = null, apFavOnly = false;
+let apFavs = {};
+
+function apLoadFavs() {
+  try {
+    const raw = localStorage.getItem(AP_FAV_KEY);
+    if (raw) apFavs = JSON.parse(raw) || {};
+  } catch (e) { apFavs = {}; }
+}
+
+function apSaveFavs() {
+  try { localStorage.setItem(AP_FAV_KEY, JSON.stringify(apFavs)); } catch (e) {}
+}
+
+function apFavCount() {
+  return Object.keys(apFavs).filter(k => apFavs[k]).length;
+}
+
+function apUpdateFavCount() {
+  const el = document.getElementById('ap-fav-count');
+  if (el) el.textContent = apFavCount();
+}
+
+function apDraw() {
+  const st = document.getElementById('ap-stage');
+  if (st) st.style.transform = `translate3d(${apX}px, ${apY}px, 0) scale(${apK})`;
+}
+
+function apCur() {
+  return (AP_F && AP_F[String(apFloor)]) ? AP_F[String(apFloor)][apTerm] : null;
+}
+
+async function apEnsureData() {
+  if (AP_F && AP_C) return true;
+  if (apLoadingPromise) return apLoadingPromise;
+  apLoadingPromise = (async () => {
+    const listEl = document.getElementById('ap-list');
+    const stageEl = document.getElementById('ap-stage');
+    if (listEl) listEl.innerHTML = '<span class="text-xs text-muted">⏳ 載入那霸機場樓層資料中…</span>';
+    try {
+      let data = await idbGet(AP_IDB_KEY).catch(() => null);
+      if (!data || !data.F || !data.C) {
+        const res = await fetch(AP_DATA_URL);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        data = await res.json();
+        await idbPut(AP_IDB_KEY, data).catch(() => {});
+      }
+      AP_F = data.F;
+      AP_C = data.C;
+      return true;
+    } catch (e) {
+      if (listEl) listEl.innerHTML = '<span class="text-xs" style="color:var(--danger);">❌ 無法載入 airport_data.json，請確認檔案已上傳至同一資料夾。</span>';
+      if (stageEl) stageEl.innerHTML = '';
+      apLoadingPromise = null;
+      return false;
+    }
+  })();
+  return apLoadingPromise;
+}
+
+function apFit() {
+  const v = document.getElementById('ap-view');
+  const f = apCur();
+  if (!v || !f || !v.clientWidth) return;
+  apK = Math.min(v.clientWidth / f.w, v.clientHeight / f.h);
+  apX = (v.clientWidth - f.w * apK) / 2;
+  apY = (v.clientHeight - f.h * apK) / 2;
+  apDraw();
+}
+
+function apZoom(r, cx, cy) {
+  const v = document.getElementById('ap-view');
+  if (!v) return;
+  if (cx === undefined) cx = v.clientWidth / 2;
+  if (cy === undefined) cy = v.clientHeight / 2;
+  const q = Math.min(24, Math.max(0.2, apK * r));
+  apX = cx - (cx - apX) * q / apK;
+  apY = cy - (cy - apY) * q / apK;
+  apK = q;
+  apDraw();
+}
+
+function apUpdateFavBtnUI(id) {
+  const btn = document.getElementById('ap-fav-btn');
+  if (!btn) return;
+  const isFav = !!apFavs[id];
+  btn.classList.toggle('fav', isFav);
+  const svg = btn.querySelector('svg');
+  if (svg) svg.setAttribute('fill', isFav ? 'currentColor' : 'none');
+}
+
+function apToggleFavCurrent() {
+  if (!apCurrentId) return;
+  if (apFavs[apCurrentId]) {
+    delete apFavs[apCurrentId];
+    showToast(`已取消喜愛 ${apCurrentId}`);
+  } else {
+    apFavs[apCurrentId] = true;
+    showToast(`❤️ 已標記喜愛 ${apCurrentId}`);
+  }
+  apSaveFavs();
+  apUpdateFavBtnUI(apCurrentId);
+  apUpdateFavCount();
+  apSyncFavMarkers();
+  apRenderList();
+}
+
+function apSyncFavMarkers() {
+  document.querySelectorAll('#ap-stage .ap-m').forEach(el => {
+    el.classList.toggle('fav', !!apFavs[el.dataset.id]);
+  });
+}
+
+function apToggleFavFilter() {
+  apFavOnly = !apFavOnly;
+  const btn = document.getElementById('ap-fav-filter');
+  if (btn) btn.classList.toggle('active', apFavOnly);
+  apRenderList();
+}
+
+function apOpenShop(id, focusOnMap) {
+  apCurrentId = id;
+  document.querySelectorAll('#ap-stage .ap-m').forEach(el => el.classList.toggle('on', el.dataset.id === id));
+  if (focusOnMap) {
+    const v = document.getElementById('ap-view');
+    const m = apCur().m.find(a => a[0] === id);
+    if (v && m) {
+      apK = Math.max(apK, 5.5);
+      apX = v.clientWidth / 2 - m[1] * apK;
+      apY = v.clientHeight / 2 - m[2] * apK;
+      apDraw();
+    }
+  }
+  document.getElementById('ap-modal-badge').textContent = `✈️ 那霸機場 ${apFloor}F ・ ${apTerm ? '國際線' : '國內線'}`;
+  document.getElementById('ap-modal-title').textContent = `店鋪 ${id}`;
+  apUpdateFavBtnUI(id);
+  const body = document.getElementById('ap-modal-body');
+  body.innerHTML = AP_C[id]
+    ? `<img src="${AP_C[id]}" alt="${id} 店鋪資訊" style="width:100%;border:2.5px solid var(--ink);border-radius:14px;display:block;background:#fff;">`
+    : `<div class="text-sm text-muted" style="padding:16px 0;text-align:center;">手冊沒有提供這個號碼的店鋪介紹。</div>`;
+  document.getElementById('ap-modal').classList.add('open');
+}
+
+function apCloseModal() {
+  document.getElementById('ap-modal').classList.remove('open');
+}
+
+function apRenderList() {
+  const L = document.getElementById('ap-list');
+  if (!L) return;
+  const f = apCur();
+  if (!f) return;
+  L.className = 'ap-list-wrap' + (apTerm ? ' ap-i' : '');
+  let items = [...f.m].sort((p, q) => Number(p[0].split('-')[1]) - Number(q[0].split('-')[1]));
+  if (apFavOnly) items = items.filter(m => apFavs[m[0]]);
+  if (!items.length) {
+    L.innerHTML = `<span class="text-xs text-muted">${apFavOnly ? '此樓層尚未標記喜愛的店鋪，點擊地圖號碼並按愛心即可加入。' : '此區域無店鋪資料。'}</span>`;
+    return;
+  }
+  L.innerHTML = items.map(m => {
+    const id = m[0];
+    const isFav = !!apFavs[id];
+    return `<button type="button" class="ap-shop-btn${isFav ? ' fav' : ''}" onclick="apOpenShop('${id}', true)">${isFav ? '❤️ ' : ''}${id}</button>`;
+  }).join('');
+}
+
+function apShow(floor, term) {
+  apFloor = floor;
+  apTerm = term;
+  const f = apCur();
+  const st = document.getElementById('ap-stage');
+  if (!st || !f) return;
+  st.style.width = f.w + 'px';
+  st.style.height = f.h + 'px';
+  st.className = term ? 'ap-i' : '';
+
+  const g = f.m.map(([id, px, py, ax, ay]) => {
+    const isFav = !!apFavs[id];
+    const line = Math.hypot(px - ax, py - ay) > 4.5
+      ? `<line x1="${ax}" y1="${ay}" x2="${px}" y2="${py}"/><circle class="ap-dot" cx="${ax}" cy="${ay}" r=".9"/>`
+      : '';
+    return `<g class="ap-m${isFav ? ' fav' : ''}" data-id="${id}">${line}<rect x="${px - 5.2}" y="${py - 3}" width="10.4" height="6" rx="1"/><text class="ap-id" x="${px}" y="${py}">${id}</text><g class="ap-heart-badge" transform="translate(${px + 4.8},${py - 2.8})"><circle r="2.2" fill="#F6D27A" stroke="#3E3A39" stroke-width=".35"/><text x="0" y=".15" font-size="2.8" fill="#E11D48" text-anchor="middle" dominant-baseline="central">♥</text></g></g>`;
+  }).join('');
+
+  st.innerHTML = `<img src="${f.img}" alt="${floor}F 平面圖"><svg viewBox="0 0 ${f.w} ${f.h}">${g}</svg>`;
+  st.querySelectorAll('.ap-m').forEach(el => {
+    el.onclick = () => { if (!apMoved) apOpenShop(el.dataset.id, false); };
+  });
+
+  document.querySelectorAll('#ap-floor-bar .ap-floor-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.f) === floor));
+  document.querySelectorAll('#map-panel-airport .ap-term-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.term) === term));
+  apUpdateFavCount();
+  apRenderList();
+  apFit();
+}
+
+let apMoved = 0;
+function apInit() {
+  apLoadFavs();
+  if (!apInited) {
+    apInited = true;
+    const v = document.getElementById('ap-view');
+    const P = new Map();
+    v.addEventListener('pointerdown', e => {
+      if (!P.size) apMoved = 0;
+      P.set(e.pointerId, [e.clientX, e.clientY]);
+    });
+    window.addEventListener('pointermove', e => {
+      const o = P.get(e.pointerId);
+      if (!o) return;
+      const c = [e.clientX, e.clientY];
+      if (P.size > 1) {
+        const q = [...P].find(a => a[0] !== e.pointerId)[1];
+        const r = v.getBoundingClientRect();
+        apZoom(
+          Math.hypot(c[0] - q[0], c[1] - q[1]) / (Math.hypot(o[0] - q[0], o[1] - q[1]) || 1),
+          (c[0] + q[0]) / 2 - r.left,
+          (c[1] + q[1]) / 2 - r.top
+        );
+        apMoved = 9;
+      } else {
+        apX += c[0] - o[0];
+        apY += c[1] - o[1];
+        apMoved += Math.abs(c[0] - o[0]) + Math.abs(c[1] - o[1]);
+        apDraw();
+      }
+      P.set(e.pointerId, c);
+      if (apMoved > 5) apMoved = 9;
+    });
+    ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, e => P.delete(e.pointerId)));
+    v.addEventListener('wheel', e => {
+      e.preventDefault();
+      const r = v.getBoundingClientRect();
+      apZoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false });
+    apEnsureData().then(ok => { if (ok) apShow(apFloor, apTerm); });
+  } else {
+    apUpdateFavCount();
+    if (!AP_F) apEnsureData().then(ok => { if (ok) apShow(apFloor, apTerm); });
+    else apFit();
+  }
 }
 
 window.addEventListener('DOMContentLoaded', () => { initOrderPillDrag(); initTripSwipe(); boot(); });
