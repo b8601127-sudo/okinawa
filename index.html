@@ -934,7 +934,12 @@
     .pack-input{flex:1;min-width:0;padding:8px 10px;font-size:14px;}
     .pack-del{border:3px solid var(--ink);background:var(--paper);border-radius:12px;padding:6px 9px;font-size:15px;line-height:1;}
     .pack-add{padding:8px 14px;}
-    .sub-tabs-4{grid-template-columns:repeat(5,1fr);}
+    .sub-tabs-2{display:grid;grid-template-columns:repeat(2,1fr);background:var(--bg-sand-dark);padding:4px;border-radius:12px;margin-bottom:12px;gap:4px;}
+    .sub-tabs-4{grid-template-columns:repeat(4,1fr);}
+    .admin-gear-btn{position:fixed;top:calc(env(safe-area-inset-top, 0px) + 12px);right:max(12px, calc(50% - 258px));z-index:80;width:38px;height:38px;border-radius:50%;border:2.5px solid var(--ink);background:rgba(255,252,246,0.92);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:transform .14s ease, background-color .15s ease;}
+    .admin-gear-btn:active{transform:scale(.92);}
+    .admin-gear-btn.active{background:var(--yellow);}
+    .admin-gear-btn svg{width:20px;height:20px;}
     .sub-tabs-4 .sub-tab-btn{padding-left:2px;padding-right:2px;font-size:12px;}
     .near-chips{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:10px;}
     .near-chip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 2px;border:2.5px solid var(--ink);border-radius:12px;background:var(--yellow);color:var(--ink);font-weight:700;font-size:11px;line-height:1.15;text-decoration:none;white-space:nowrap;overflow:hidden;}
@@ -1149,6 +1154,9 @@
 
 
 <div class="app-container">
+  <button class="admin-gear-btn" id="nav-btn-admin" onclick="switchTab('admin', this)" aria-label="後台設定" title="後台設定">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+  </button>
 
   <!-- =========================================================
        TAB 1: 行程 (TRIP)
@@ -1229,26 +1237,40 @@
   <!-- =========================================================
        TAB 2: 詳細離線地圖與導航 (MAP)
        ========================================================= -->
-  <section id="tab-todo" class="tab-page">
-    <div class="card">
-      <h2 style="font-size:20px;font-weight:900;">📋 行前待辦 <span id="pretrip-count" class="text-xs text-muted" style="margin-left:4px;"></span></h2>
-      <p class="text-xs text-muted" style="margin:4px 0 10px;">出發前要完成的事，勾選後會自動記住。新增或刪除請到「後台」。</p>
-      <div id="pretrip-list"></div>
+  <section id="tab-list" class="tab-page">
+    <h2 style="font-size:19px; color:var(--ocean-deep); margin-bottom:10px;">📋 行前待辦 &amp; 行李清單</h2>
+    <div class="sub-tabs-2">
+      <button class="sub-tab-btn active" id="list-sub-todo" onclick="switchListTab('todo', this)">📋 行前待辦</button>
+      <button class="sub-tab-btn" id="list-sub-pack" onclick="switchListTab('pack', this)">🧳 行李清單</button>
     </div>
-  </section>
 
-  <section id="tab-pack" class="tab-page">
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><h2 style="font-size:20px;font-weight:900;">🧳 行李清單 <span id="pack-summary" class="text-xs text-muted" style="margin-left:4px;"></span></h2><button class="btn btn-soft" id="pack-edit-btn" onclick="togglePackEdit()" style="padding:6px 12px;font-size:13px;">✏️ 編輯</button></div>
-      <div class="pack-bar"><div id="pack-bar-fill"></div></div>
-      <p class="text-xs text-muted" style="margin-top:6px;">打勾代表已經放進行李。按「編輯」可以改名稱、新增或刪除項目與行李。</p>
+    <div id="list-panel-todo" class="sub-panel active">
+      <div class="card">
+        <h3 style="font-size:17px;font-weight:900;">📋 行前待辦 <span id="pretrip-count" class="text-xs text-muted" style="margin-left:4px;"></span></h3>
+        <p class="text-xs text-muted" style="margin:4px 0 10px;">出發前要完成的事，勾選後會自動記住。新增或刪除請點右上角齒輪「後台」。</p>
+        <div id="pretrip-list"></div>
+      </div>
     </div>
-    <div id="pack-list"></div>
+
+    <div id="list-panel-pack" class="sub-panel">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><h3 style="font-size:17px;font-weight:900;">🧳 行李清單 <span id="pack-summary" class="text-xs text-muted" style="margin-left:4px;"></span></h3><button class="btn btn-soft" id="pack-edit-btn" onclick="togglePackEdit()" style="padding:6px 12px;font-size:13px;">✏️ 編輯</button></div>
+        <div class="pack-bar"><div id="pack-bar-fill"></div></div>
+        <p class="text-xs text-muted" style="margin-top:6px;">打勾代表已經放進行李。按「編輯」可以改名稱、新增或刪除項目與行李。</p>
+      </div>
+      <div id="pack-list"></div>
+    </div>
   </section>
 
   <section id="tab-map" class="tab-page">
     <h2 style="font-size:19px; color:var(--ocean-deep); margin-bottom:10px;" data-slot="meta.mapTitle"></h2>
 
+    <div class="sub-tabs-2">
+      <button class="sub-tab-btn active" id="map-sub-trip" onclick="switchMapTab('trip', this)">🗺️ 行程地圖</button>
+      <button class="sub-tab-btn" id="map-sub-near" onclick="switchMapTab('near', this)">📍 找附近</button>
+    </div>
+
+    <div id="map-panel-trip" class="sub-panel active">
     <!-- Day Filter Pills -->
     <div class="pill-row" id="nav-filter-pills" style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; overflow:visible;">
       <button class="pill active" style="width:100%; text-align:center; padding:8px 2px; font-size:13px;" onclick="filterNavDay('all', this)">全行程點位</button>
@@ -1302,6 +1324,32 @@
     </details>
 
     <div id="nav-locations-list"></div>
+    </div>
+
+    <div id="map-panel-near" class="sub-panel">
+      <div class="card">
+        <h3 class="font-bold mb-2" style="color:var(--ocean-deep);">📍 找我附近的</h3>
+        <button class="btn btn-primary" id="near-locate-btn" onclick="nearLocate()" style="width:100%;">📍 取得我的位置</button>
+        <p class="text-xs text-muted" id="near-status" style="margin-top:8px;">先按上面取得位置，再點下面的類別，會用 Google 地圖搜尋你附近的店家。不取得位置也能搜尋，地圖 App 會用你目前的位置。</p>
+        <div id="near-chips" class="near-chips"></div>
+        <div id="near-results" style="margin-top:12px;"></div>
+        <div class="near-data">
+          <div class="text-xs text-muted" id="near-data-status"></div>
+          <button class="btn btn-gold" id="near-dl-btn" onclick="nearDownload()" style="width:100%;margin-top:8px;">⬇ 下載離線資料（需連網）</button>
+        </div>
+      </div>
+      <div class="map-wrapper" style="margin-bottom:10px;">
+        <div class="map-controls">
+          <button class="map-ctrl-btn" onclick="nearCenterMe()" title="我的位置" style="width:auto;padding:0 10px;font-size:12px;">⌖ 我的位置</button>
+        </div>
+        <div id="tile-map" class="tile-map"></div>
+      </div>
+      <p class="text-xs text-muted" style="margin:6px 2px 10px;">使用繁體中文離線向量地圖（與「行程地圖」共用離線圖資，出發前下載一次即可斷網使用）。</p>
+      <div class="card" id="near-nearest-card" style="display:none;">
+        <h3 class="font-bold mb-2" style="color:var(--ocean-deep);">離你最近的行程地點</h3>
+        <div id="near-nearest" class="text-sm" style="display:grid;gap:8px;"></div>
+      </div>
+    </div>
   </section>
 
   <!-- =========================================================
@@ -1363,7 +1411,6 @@
       <button class="sub-tab-btn" onclick="switchGuideTab('souvenir', this)">伴手禮</button>
       <button class="sub-tab-btn" onclick="switchGuideTab('backup', this)">雨備/冬季</button>
       <button class="sub-tab-btn" onclick="switchGuideTab('spots', this)">全島攻略</button>
-      <button class="sub-tab-btn" onclick="switchGuideTab('near', this)">找附近</button>
     </div>
 
     <!-- Guide 1: Menu Translation -->
@@ -1420,31 +1467,6 @@
     </div>
 
     <!-- Guide 4: All Spots & Deep Guides -->
-    <div id="guide-near" class="sub-panel">
-      <div class="card">
-        <h3 class="font-bold mb-2" style="color:var(--ocean-deep);">📍 找我附近的</h3>
-        <button class="btn btn-primary" id="near-locate-btn" onclick="nearLocate()" style="width:100%;">📍 取得我的位置</button>
-        <p class="text-xs text-muted" id="near-status" style="margin-top:8px;">先按上面取得位置，再點下面的類別，會用 Google 地圖搜尋你附近的店家。不取得位置也能搜尋，地圖 App 會用你目前的位置。</p>
-        <div id="near-chips" class="near-chips"></div>
-        <div id="near-results" style="margin-top:12px;"></div>
-        <div class="near-data">
-          <div class="text-xs text-muted" id="near-data-status"></div>
-          <button class="btn btn-gold" id="near-dl-btn" onclick="nearDownload()" style="width:100%;margin-top:8px;">⬇ 下載離線資料（需連網）</button>
-        </div>
-      </div>
-      <div class="map-wrapper" style="margin-bottom:10px;">
-        <div class="map-controls">
-          <button class="map-ctrl-btn" onclick="nearCenterMe()" title="我的位置" style="width:auto;padding:0 10px;font-size:12px;">⌖ 我的位置</button>
-        </div>
-        <div id="tile-map" class="tile-map"></div>
-      </div>
-      <p class="text-xs text-muted" style="margin:6px 2px 10px;">使用繁體中文離線向量地圖（與「地圖」分頁共用離線圖資，出發前在「地圖」分頁下載一次即可斷網使用）。</p>
-      <div class="card" id="near-nearest-card" style="display:none;">
-        <h3 class="font-bold mb-2" style="color:var(--ocean-deep);">離你最近的行程地點</h3>
-        <div id="near-nearest" class="text-sm" style="display:grid;gap:8px;"></div>
-      </div>
-    </div>
-
     <div id="guide-spots" class="sub-panel">
       <div class="card" style="background:var(--gold-light); border-color:rgba(197,160,89,0.4);">
         <h3 class="font-bold mb-2" style="color:var(--ocean-deep);">✨ 本次核心秘境深度導覽</h3>
@@ -1710,13 +1732,9 @@
       <circle cx="30.2" cy="30.8" r="1.7"/>
     </svg>
   </button>
-  <button class="nav-btn" onclick="switchTab('todo', this)" id="nav-btn-todo">
+  <button class="nav-btn" onclick="switchTab('list', this)" id="nav-btn-list">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-    <span>待辦</span>
-  </button>
-  <button class="nav-btn" onclick="switchTab('pack', this)" id="nav-btn-pack">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="7" width="16" height="14" rx="2"/><path d="M9 7V4h6v3"/><line x1="9" y1="11" x2="9" y2="17"/><line x1="15" y1="11" x2="15" y2="17"/></svg>
-    <span>行李</span>
+    <span>清單</span>
   </button>
   <button class="nav-btn" onclick="switchTab('map', this)" id="nav-btn-map">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
@@ -1729,10 +1747,6 @@
   <button class="nav-btn" onclick="switchTab('guide', this)" id="nav-btn-guide">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
     <span>攻略</span>
-  </button>
-  <button class="nav-btn" onclick="switchTab('admin', this)" id="nav-btn-admin">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-    <span>後台</span>
   </button>
 </nav>
 
@@ -1897,14 +1911,37 @@ function copyText(text, successMsg) {
 /* =========================================================
    MAIN NAVIGATION & QUICK JUMPS
    ========================================================= */
+let currentMapSubTab = 'trip';
 function switchTab(tabName, btnEl) {
   document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
   document.getElementById('tab-' + tabName).classList.add('active');
-  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-  if (btnEl) btnEl.classList.add('active');
-  else document.getElementById('nav-btn-' + tabName).classList.add('active');
+  document.querySelectorAll('.nav-btn, .admin-gear-btn').forEach(b => b.classList.remove('active'));
+  const targetBtn = btnEl || document.getElementById('nav-btn-' + tabName);
+  if (targetBtn) targetBtn.classList.add('active');
   window.scrollTo({ top: 0, behavior: 'instant' });
-  if (tabName === 'map' && mapModeCur === 'tile') { initMapLibre().then(() => { if (mlMap) { mlMap.resize(); mapFitTile(); } }); }
+  if (tabName === 'map') {
+    if (currentMapSubTab === 'near') { nearInit(); tmRender(); }
+    else if (mapModeCur === 'tile') { initMapLibre().then(() => { if (mlMap) { mlMap.resize(); mapFitTile(); } }); }
+  }
+}
+
+function switchListTab(name, btnEl) {
+  btnEl.parentElement.querySelectorAll('.sub-tab-btn').forEach(b => b.classList.remove('active'));
+  btnEl.classList.add('active');
+  document.querySelectorAll('#tab-list .sub-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('list-panel-' + name).classList.add('active');
+}
+
+function switchMapTab(name, btnEl) {
+  currentMapSubTab = name;
+  const bar = document.querySelector('#tab-map .sub-tabs-2');
+  if (bar) bar.querySelectorAll('.sub-tab-btn').forEach(b => b.classList.remove('active'));
+  const activeBtn = btnEl || document.getElementById('map-sub-' + name);
+  if (activeBtn) activeBtn.classList.add('active');
+  document.querySelectorAll('#tab-map .sub-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('map-panel-' + name).classList.add('active');
+  if (name === 'near') { nearInit(); tmRender(); }
+  else if (mapModeCur === 'tile') { initMapLibre().then(() => { if (mlMap) { mlMap.resize(); mapFitTile(); } }); }
 }
 
 function toggleAccordion(id) {
@@ -2072,6 +2109,7 @@ function toggleItineraryDone(day, id) {
 function jumpToMap(locId) {
   currentNavFilter = 'all';
   document.querySelectorAll('#nav-filter-pills .pill').forEach((p, idx) => p.classList.toggle('active', idx === 0));
+  switchMapTab('trip');
   switchTab('map');
   selectNavPin(locId, true);
 }
@@ -3206,6 +3244,7 @@ function jumpToExtraOnMap(kind, idx) {
   if (!item || typeof item === 'string' || !Number.isFinite(item.lat) || !Number.isFinite(item.lng)) return;
   if (kind === 'rainy' && !showRainyPins) toggleExtraLayer('rainy');
   if (kind === 'gourmet' && !showGourmetPins) toggleExtraLayer('gourmet');
+  switchMapTab('trip');
   switchTab('map');
   initMapLibre().then(() => {
     const focus = () => {
@@ -4322,16 +4361,29 @@ function getGhCfg() {
     return (c.owner && c.repo && c.path && c.branch && c.token) ? c : null;
   } catch (e) { return null; }
 }
-async function fetchCloudDoc(cfg) {
+async function fetchCloudDoc(cfg, timeoutMs = 8000) {
   const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cfg.path.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(cfg.branch)}`;
-  const res = await fetch(url, { headers: { 'Authorization': `Bearer ${cfg.token}`, 'Accept': 'application/vnd.github.raw+json' }, cache: 'no-store' });
-  if (!res.ok) {
-    const b = await res.json().catch(() => ({}));
-    throw new Error(formatGhApiError(res.status, b.message));
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+  try {
+    const res = await fetch(url, {
+      headers: { 'Authorization': `Bearer ${cfg.token}`, 'Accept': 'application/vnd.github.raw+json' },
+      cache: 'no-store',
+      signal: ctrl ? ctrl.signal : undefined
+    });
+    if (!res.ok) {
+      const b = await res.json().catch(() => ({}));
+      throw new Error(formatGhApiError(res.status, b.message));
+    }
+    const doc = JSON.parse(await res.text());
+    if (!doc || doc.schema !== 2 || !doc.appData) throw new Error('雲端檔案不是新版內容格式（schema 2），請上傳新的 trip_data.json');
+    return doc;
+  } catch (e) {
+    if (e && e.name === 'AbortError') throw new Error('連線逾時，請稍後再試');
+    throw e;
+  } finally {
+    if (timer) clearTimeout(timer);
   }
-  const doc = JSON.parse(await res.text());
-  if (!doc || doc.schema !== 2 || !doc.appData) throw new Error('雲端檔案不是新版內容格式（schema 2），請上傳新的 trip_data.json');
-  return doc;
 }
 function cacheCloudDoc() {
   try { localStorage.setItem(CLOUD_CACHE_KEY, JSON.stringify(cloudDoc)); } catch (e) {}
@@ -4450,24 +4502,55 @@ function connectBoot() {
 async function boot() {
   loadGhConfig();
   const cfg = getGhCfg();
-  let doc = null, fromCache = false, errMsg = '';
-  if (cfg) {
-    try { doc = await fetchCloudDoc(cfg); } catch (e) { errMsg = e.message || '無法連線雲端'; }
-  }
-  if (!doc) {
-    try { const raw = localStorage.getItem(CLOUD_CACHE_KEY); if (raw) { doc = JSON.parse(raw); fromCache = true; } } catch (e) {}
-  }
-  if (!doc) { showBootForm(errMsg || '請輸入 GitHub 私人倉庫資訊，以載入行程內容。'); return; }
+  let cachedDoc = null;
+  try {
+    const raw = localStorage.getItem(CLOUD_CACHE_KEY);
+    if (raw) cachedDoc = JSON.parse(raw);
+  } catch (e) {}
+
   let localApp = null;
   if (localStorage.getItem(DIRTY_KEY)) {
     try { localApp = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) {}
   }
+
+  // 有快取就直接秒開畫面，不讓弱網卡在載入中
+  if (cachedDoc) {
+    applyCloudDoc(cachedDoc, localApp);
+    renderAll();
+    document.getElementById('boot-screen').hidden = true;
+    if (localApp) showToast('有尚未上傳的本機修改，已保留');
+    else if (!navigator.onLine) showToast('離線中：顯示上次同步的內容');
+
+    // 背景靜默檢查雲端更新（含 8 秒逾時保護）
+    if (cfg && navigator.onLine) {
+      fetchCloudDoc(cfg, 8000).then(freshDoc => {
+        const prevStr = JSON.stringify(cachedDoc);
+        const nextStr = JSON.stringify(freshDoc);
+        if (prevStr !== nextStr) {
+          cloudDoc = freshDoc;
+          cacheCloudDoc();
+          if (!localStorage.getItem(DIRTY_KEY)) {
+            applyCloudDoc(freshDoc, null);
+            renderAll();
+            showToast('☁️ 已於背景更新最新行程資料');
+          }
+        }
+      }).catch(() => {});
+    }
+    return;
+  }
+
+  // 首次開啟（無快取）：向 GitHub 抓取，設 8 秒逾時
+  let doc = null, errMsg = '';
+  if (cfg) {
+    try { doc = await fetchCloudDoc(cfg, 8000); } catch (e) { errMsg = e.message || '無法連線雲端'; }
+  }
+  if (!doc) { showBootForm(errMsg || '請輸入 GitHub 私人倉庫資訊，以載入行程內容。'); return; }
   applyCloudDoc(doc, localApp);
-  if (!fromCache) { cacheCloudDoc(); }
+  cacheCloudDoc();
   renderAll();
   document.getElementById('boot-screen').hidden = true;
-  if (fromCache) showToast('離線中：顯示上次同步的內容');
-  else if (localApp) showToast('有尚未上傳的本機修改，已保留');
+  if (localApp) showToast('有尚未上傳的本機修改，已保留');
 }
 
 /* ===== 點餐分類長按左右對調 ===== */
