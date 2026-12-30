@@ -73,8 +73,11 @@
 
     .tab-page {
       display: none;
-      padding: 8px 16px 24px;
+      padding: 16px 16px 24px;
       animation: fadeIn 0.22s ease-out;
+    }
+    .tab-page > h2 {
+      padding-right: 44px;
     }
     .tab-page.active {
       display: block;
@@ -936,8 +939,7 @@
     .pack-add{padding:8px 14px;}
     .sub-tabs-2{display:grid;grid-template-columns:repeat(2,1fr);background:var(--bg-sand-dark);padding:4px;border-radius:12px;margin-bottom:12px;gap:4px;}
     .sub-tabs-4{grid-template-columns:repeat(4,1fr);}
-    .app-top-bar{display:flex;justify-content:flex-end;align-items:center;padding:calc(env(safe-area-inset-top, 0px) + 10px) 16px 0;}
-    .admin-gear-btn{width:36px;height:36px;border-radius:50%;border:2.5px solid var(--ink);background:var(--paper);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:transform .14s ease, background-color .15s ease;}
+    .admin-gear-btn{position:absolute;top:calc(env(safe-area-inset-top, 0px) + 12px);right:16px;z-index:80;width:36px;height:36px;border-radius:50%;border:2.5px solid var(--ink);background:rgba(255,252,246,0.92);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:transform .14s ease, background-color .15s ease;}
     .admin-gear-btn:active{transform:scale(.92);}
     .admin-gear-btn.active{background:var(--yellow);}
     .admin-gear-btn svg{width:19px;height:19px;}
@@ -1155,11 +1157,9 @@
 
 
 <div class="app-container">
-  <div class="app-top-bar">
-    <button class="admin-gear-btn" id="nav-btn-admin" onclick="toggleAdminTab()" aria-label="後台設定" title="後台設定（再點一次返回原分頁）">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-    </button>
-  </div>
+  <button class="admin-gear-btn" id="nav-btn-admin" onclick="toggleAdminTab()" aria-label="後台設定" title="後台設定（再點一次返回原分頁）">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+  </button>
 
   <!-- =========================================================
        TAB 1: 行程 (TRIP)
