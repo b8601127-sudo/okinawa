@@ -1,5 +1,5 @@
-/* Okinawa Slow Trip - Offline Service Worker (v3) */
-const CACHE_NAME = 'okinawa-app-shell-v3';
+/* Okinawa Slow Trip - Offline Service Worker (v4) */
+const CACHE_NAME = 'okinawa-app-shell-v4';
 
 const PRECACHE_URLS = [
   './',
@@ -60,7 +60,7 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // 機場地圖（約 5.7 MB）：快取優先，弱訊號也能立即開啟。更新 airport.html 時，請一併修改 sw.js 任一字元
+  // 機場地圖檔案大（約 5.8 MB）且很少變動：快取優先
   if (url.pathname.endsWith('/airport.html')) {
     event.respondWith(
       caches.match(req).then(hit => hit || fetch(req).then(res => {

@@ -1271,7 +1271,7 @@
     <div class="sub-tabs-2" style="grid-template-columns:repeat(3,1fr);">
       <button class="sub-tab-btn active" id="map-sub-trip" onclick="switchMapTab('trip', this)">🗺️ 行程地圖</button>
       <button class="sub-tab-btn" id="map-sub-near" onclick="switchMapTab('near', this)">📍 找附近</button>
-      <button class="sub-tab-btn" id="map-sub-airport" onclick="switchMapTab('airport', this)">✈️ 機場</button>
+      <button class="sub-tab-btn" id="map-sub-airport" onclick="switchMapTab('airport', this)">✈️ 那霸機場</button>
     </div>
 
     <div id="map-panel-trip" class="sub-panel active">
@@ -1355,7 +1355,7 @@
       </div>
     </div>
     <div id="map-panel-airport" class="sub-panel">
-      <iframe id="airport-frame" data-src="./airport.html" title="那霸機場樓層地圖" style="display:block;width:100%;height:calc(100vh - 210px);height:calc(100dvh - 210px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:460px;border:3px solid var(--ink);border-radius:18px;background:var(--paper);"></iframe>
+      <iframe id="airport-frame" data-src="./airport.html" title="那霸機場樓層地圖" style="display:block;width:100%;height:calc(100vh - 230px);height:calc(100dvh - 230px);min-height:460px;border:0;border-radius:14px;"></iframe>
     </div>
   </section>
 
@@ -1931,8 +1931,9 @@ function switchTab(tabName, btnEl) {
   if (targetBtn) targetBtn.classList.add('active');
   window.scrollTo({ top: 0, behavior: 'instant' });
   if (tabName === 'map') {
-    if (currentMapSubTab === 'near') { nearInit(); tmRender(); }
-    else if (currentMapSubTab !== 'airport' && mapModeCur === 'tile') { initMapLibre().then(() => { if (mlMap) { mlMap.resize(); mapFitTile(); } }); }
+    if (currentMapSubTab === 'airport') { /* iframe 已載入 */ }
+    else if (currentMapSubTab === 'near') { nearInit(); tmRender(); }
+    else if (mapModeCur === 'tile') { initMapLibre().then(() => { if (mlMap) { mlMap.resize(); mapFitTile(); } }); }
   }
 }
 
