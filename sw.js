@@ -1,10 +1,9 @@
-/* Okinawa Slow Trip - Offline Service Worker (v4) */
-const CACHE_NAME = 'okinawa-app-shell-v4';
+/* Okinawa Slow Trip - Offline Service Worker (v3) */
+const CACHE_NAME = 'okinawa-app-shell-v3';
 
 const PRECACHE_URLS = [
   './',
   './index.html',
-  './airport.html',
   './apple-touch-icon.png?v=2',
   './nearby_poi.json',
   'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',
@@ -57,20 +56,6 @@ self.addEventListener('fetch', event => {
     url.hostname.includes('overpass') ||
     url.pathname.endsWith('.pmtiles')
   ) {
-    return;
-  }
-
-  // 機場地圖檔案大（約 5.8 MB）且很少變動：快取優先
-  if (url.pathname.endsWith('/airport.html')) {
-    event.respondWith(
-      caches.match(req).then(hit => hit || fetch(req).then(res => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then(c => c.put(req, copy));
-        }
-        return res;
-      }))
-    );
     return;
   }
 
