@@ -1268,9 +1268,10 @@
   <section id="tab-map" class="tab-page">
     <h2 style="font-size:19px; color:var(--ocean-deep); margin-bottom:10px;" data-slot="meta.mapTitle"></h2>
 
-    <div class="sub-tabs-2">
+    <div class="sub-tabs-2" style="grid-template-columns:repeat(3,1fr);">
       <button class="sub-tab-btn active" id="map-sub-trip" onclick="switchMapTab('trip', this)">🗺️ 行程地圖</button>
       <button class="sub-tab-btn" id="map-sub-near" onclick="switchMapTab('near', this)">📍 找附近</button>
+      <button class="sub-tab-btn" id="map-sub-airport" onclick="switchMapTab('airport', this)">✈️ 機場</button>
     </div>
 
     <div id="map-panel-trip" class="sub-panel active">
@@ -1352,6 +1353,9 @@
         <h3 class="font-bold mb-2" style="color:var(--ocean-deep);">離你最近的行程地點</h3>
         <div id="near-nearest" class="text-sm" style="display:grid;gap:8px;"></div>
       </div>
+    </div>
+    <div id="map-panel-airport" class="sub-panel">
+      <iframe id="airport-frame" data-src="./airport.html" title="那霸機場樓層地圖" style="display:block;width:100%;height:calc(100vh - 210px);height:calc(100dvh - 210px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:460px;border:3px solid var(--ink);border-radius:18px;background:var(--paper);"></iframe>
     </div>
   </section>
 
@@ -1928,7 +1932,7 @@ function switchTab(tabName, btnEl) {
   window.scrollTo({ top: 0, behavior: 'instant' });
   if (tabName === 'map') {
     if (currentMapSubTab === 'near') { nearInit(); tmRender(); }
-    else if (mapModeCur === 'tile') { initMapLibre().then(() => { if (mlMap) { mlMap.resize(); mapFitTile(); } }); }
+    else if (currentMapSubTab !== 'airport' && mapModeCur === 'tile') { initMapLibre().then(() => { if (mlMap) { mlMap.resize(); mapFitTile(); } }); }
   }
 }
 
@@ -1955,7 +1959,8 @@ function switchMapTab(name, btnEl) {
   if (activeBtn) activeBtn.classList.add('active');
   document.querySelectorAll('#tab-map .sub-panel').forEach(p => p.classList.remove('active'));
   document.getElementById('map-panel-' + name).classList.add('active');
-  if (name === 'near') { nearInit(); tmRender(); }
+  if (name === 'airport') { const f = document.getElementById('airport-frame'); if (!f.src) f.src = f.dataset.src; }
+  else if (name === 'near') { nearInit(); tmRender(); }
   else if (mapModeCur === 'tile') { initMapLibre().then(() => { if (mlMap) { mlMap.resize(); mapFitTile(); } }); }
 }
 

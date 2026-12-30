@@ -4,6 +4,7 @@ const CACHE_NAME = 'okinawa-app-shell-v3';
 const PRECACHE_URLS = [
   './',
   './index.html',
+  './airport.html',
   './apple-touch-icon.png?v=2',
   './nearby_poi.json',
   'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',
@@ -56,6 +57,20 @@ self.addEventListener('fetch', event => {
     url.hostname.includes('overpass') ||
     url.pathname.endsWith('.pmtiles')
   ) {
+    return;
+  }
+
+  // 機場地圖（約 5.7 MB）：快取優先，弱訊號也能立即開啟。更新 airport.html 時，請一併修改 sw.js 任一字元
+  if (url.pathname.endsWith('/airport.html')) {
+    event.respondWith(
+      caches.match(req).then(hit => hit || fetch(req).then(res => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then(c => c.put(req, copy));
+        }
+        return res;
+      }))
+    );
     return;
   }
 
