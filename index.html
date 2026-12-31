@@ -4720,7 +4720,7 @@ function initTripSwipe() {
    ========================================================= */
 let AP_F = null, AP_C = null, apLoadingPromise = null;
 const AP_DATA_URL = './airport_data.json';
-const AP_IDB_KEY = 'okinawa_airport_data_v1';
+const AP_IDB_KEY = 'okinawa_airport_data_v2';
 const AP_FAV_KEY = 'okinawa_airport_favs_v1';
 let apFloor = 2, apTerm = 0, apK = 1, apX = 0, apY = 0;
 let apInited = false, apCurrentId = null, apFavOnly = false;
@@ -4906,7 +4906,7 @@ function apShow(floor, term) {
 
   const g = f.m.map(([id, px, py, ax, ay]) => {
     const isFav = !!apFavs[id];
-    const line = Math.hypot(px - ax, py - ay) > 4.5
+    const line = Math.hypot(px - ax, py - ay) > 2.0
       ? `<line x1="${ax}" y1="${ay}" x2="${px}" y2="${py}"/><circle class="ap-dot" cx="${ax}" cy="${ay}" r=".9"/>`
       : '';
     return `<g class="ap-m${isFav ? ' fav' : ''}" data-id="${id}">${line}<rect x="${px - 5.2}" y="${py - 3}" width="10.4" height="6" rx="1"/><text class="ap-id" x="${px}" y="${py}">${id}</text><g class="ap-heart-badge" transform="translate(${px + 4.8},${py - 2.8})"><circle r="2.2" fill="#F6D27A" stroke="#3E3A39" stroke-width=".35"/><text x="0" y=".15" font-size="2.8" fill="#E11D48" text-anchor="middle" dominant-baseline="central">♥</text></g></g>`;
