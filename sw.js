@@ -1,11 +1,12 @@
-/* Okinawa Slow Trip - Offline Service Worker (v3) */
-const CACHE_NAME = 'okinawa-app-shell-v3';
+/* Okinawa Slow Trip - Offline Service Worker (v4) */
+const CACHE_NAME = 'okinawa-app-shell-v4';
 
 const PRECACHE_URLS = [
   './',
   './index.html',
   './apple-touch-icon.png?v=2',
   './nearby_poi.json',
+  './airport_data.json',
   'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',
   'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js',
   'https://unpkg.com/pmtiles@3.2.0/dist/pmtiles.js',
@@ -65,6 +66,7 @@ self.addEventListener('fetch', event => {
     url.pathname.endsWith('/') ||
     url.pathname.endsWith('/index.html') ||
     url.pathname.endsWith('/nearby_poi.json') ||
+    url.pathname.endsWith('/airport_data.json') ||
     url.pathname.endsWith('/apple-touch-icon.png')
   ) {
     event.respondWith(

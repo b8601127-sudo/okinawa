@@ -1918,7 +1918,8 @@ function getDefaultData() {
     hotel: { name: '', room: '', price: '', breakfast: '' },
     itinerary: { 1: [], 2: [], 3: [] },
     souvenirs: {},
-    routes: {}
+    routes: {},
+    airportFavs: {}
   };
 }
 
@@ -2226,230 +2227,12 @@ function jumpToMap(locId) {
 /* =========================================================
    TAB 2: DETAILED OFFLINE SVG MAP (60FPS GPU ZOOM, PAN, REALISTIC ROUTES)
    ========================================================= */
-let mapRafId = null;
-let cachedViewportRect = null;
-
-
-function refreshViewportRect() {
-  const viewport = document.getElementById('map-viewport');
-  if (viewport) cachedViewportRect = viewport.getBoundingClientRect();
-  return cachedViewportRect;
-}
-
-function clampMapPan() {
-  const rect = cachedViewportRect || refreshViewportRect();
-  if (!rect) return;
-  const minX = rect.width - rect.width * mapZoom - 40;
-  const maxX = 40;
-  const minY = rect.height - rect.height * mapZoom - 40;
-  const maxY = 40;
-  if (mapZoom <= 1) {
-    const padX = (rect.width * (1 - mapZoom)) / 2;
-    const padY = (rect.height * (1 - mapZoom)) / 2;
-    mapPanX = Math.max(padX - 30, Math.min(padX + 30, mapPanX));
-    mapPanY = Math.max(padY - 30, Math.min(padY + 30, mapPanY));
-  } else {
-    mapPanX = Math.max(minX, Math.min(maxX, mapPanX));
-    mapPanY = Math.max(minY, Math.min(maxY, mapPanY));
-  }
-}
-
-function scheduleMapRender() {
-  if (mapRafId !== null) return;
-  mapRafId = requestAnimationFrame(() => {
-    mapRafId = null;
-    const stage = document.getElementById('map-stage');
-    if (stage) {
-      stage.style.transform = `translate3d(${mapPanX}px, ${mapPanY}px, 0) scale(${mapZoom})`;
-      stage.classList.toggle('z-in', mapZoom >= 1.9);
-    }
-  });
-}
-
 function zoomMap(delta) {
-  if (mapModeCur === 'tile') { if (mlMap && mlReady) mlMap.zoomTo(Math.max(8, Math.min(18, mlMap.getZoom() + delta * 2.5)), { duration: 250 }); return; }
-  const rect = refreshViewportRect();
-  if (!rect) return;
-  const oldZoom = mapZoom;
-  const nextZoom = Math.max(0.85, Math.min(4.5, +(mapZoom + delta).toFixed(2)));
-  const cx = rect.width / 2;
-  const cy = rect.height / 2;
-  const ratio = nextZoom / oldZoom;
-
-  mapPanX = cx - (cx - mapPanX) * ratio;
-  mapPanY = cy - (cy - mapPanY) * ratio;
-  mapZoom = nextZoom;
-
-  if (mapZoom <= 1) {
-    mapPanX = (rect.width * (1 - mapZoom)) / 2;
-    mapPanY = (rect.height * (1 - mapZoom)) / 2;
-  } else {
-    clampMapPan();
-  }
-  scheduleMapRender();
+  if (mlMap && mlReady) mlMap.zoomTo(Math.max(8, Math.min(18, mlMap.getZoom() + delta * 2.5)), { duration: 250 });
 }
 
 function resetMapView() {
-  if (mapModeCur === 'tile') { mapFitTile(); return; }
-  mapZoom = 1;
-  mapPanX = 0;
-  mapPanY = 0;
-  scheduleMapRender();
-}
-
-function initMapPanning() {
-  const viewport = document.getElementById('map-viewport');
-  const stage = document.getElementById('map-stage');
-  if (!viewport || !stage) return;
-
-  let isDragging = false;
-  let isPinching = false;
-  let startX = 0, startY = 0, origX = 0, origY = 0;
-  let pinchStartDist = 0, pinchStartZoom = 1;
-  let pinchLastMidX = 0, pinchLastMidY = 0;
-
-  window.addEventListener('resize', () => {
-    cachedViewportRect = null;
-  });
-
-  function setInteracting(active) {
-    viewport.classList.toggle('is-interacting', active);
-    stage.classList.toggle('dragging', active);
-  }
-
-  function getTouchDist(t1, t2) {
-    return Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
-  }
-
-  function getTouchMid(t1, t2) {
-    return {
-      x: (t1.clientX + t2.clientX) / 2,
-      y: (t1.clientY + t2.clientY) / 2
-    };
-  }
-
-  // Desktop Mouse Drag
-  viewport.addEventListener('mousedown', e => {
-    refreshViewportRect();
-    isDragging = true;
-    startX = e.clientX;
-    startY = e.clientY;
-    origX = mapPanX;
-    origY = mapPanY;
-    setInteracting(true);
-  });
-
-  window.addEventListener('mousemove', e => {
-    if (!isDragging) return;
-    mapPanX = origX + (e.clientX - startX);
-    mapPanY = origY + (e.clientY - startY);
-    clampMapPan();
-    scheduleMapRender();
-  });
-
-  window.addEventListener('mouseup', () => {
-    if (!isDragging) return;
-    isDragging = false;
-    setInteracting(false);
-  });
-
-  // Desktop Mouse Wheel Zoom (anchored to cursor)
-  viewport.addEventListener('wheel', e => {
-    e.preventDefault();
-    const rect = cachedViewportRect || refreshViewportRect();
-    if (!rect) return;
-    const oldZoom = mapZoom;
-    const delta = e.deltaY < 0 ? 0.25 : -0.25;
-    const nextZoom = Math.max(0.85, Math.min(4.5, +(mapZoom + delta).toFixed(2)));
-    const relX = e.clientX - rect.left;
-    const relY = e.clientY - rect.top;
-    const ratio = nextZoom / oldZoom;
-
-    mapPanX = relX - (relX - mapPanX) * ratio;
-    mapPanY = relY - (relY - mapPanY) * ratio;
-    mapZoom = nextZoom;
-    clampMapPan();
-    scheduleMapRender();
-  }, { passive: false });
-
-  // Mobile Touch: 1-Finger Drag & 2-Finger Pinch-to-Zoom
-  viewport.addEventListener('touchstart', e => {
-    refreshViewportRect();
-    if (e.touches.length === 1) {
-      isPinching = false;
-      isDragging = true;
-      startX = e.touches[0].clientX;
-      startY = e.touches[0].clientY;
-      origX = mapPanX;
-      origY = mapPanY;
-      setInteracting(true);
-    } else if (e.touches.length === 2) {
-      isDragging = false;
-      isPinching = true;
-      pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
-      pinchStartZoom = mapZoom;
-      const mid = getTouchMid(e.touches[0], e.touches[1]);
-      pinchLastMidX = mid.x;
-      pinchLastMidY = mid.y;
-      setInteracting(true);
-    }
-  }, { passive: true });
-
-  viewport.addEventListener('touchmove', e => {
-    const rect = cachedViewportRect;
-    if (!rect) return;
-
-    if (isPinching && e.touches.length === 2) {
-      e.preventDefault();
-      const dist = getTouchDist(e.touches[0], e.touches[1]);
-      if (pinchStartDist <= 0) return;
-
-      const oldZoom = mapZoom;
-      const nextZoom = Math.max(0.85, Math.min(4.5, pinchStartZoom * (dist / pinchStartDist)));
-      const mid = getTouchMid(e.touches[0], e.touches[1]);
-
-      // Anchor zoom to the midpoint between the two fingers (transform-origin: 0 0)
-      const relX = mid.x - rect.left;
-      const relY = mid.y - rect.top;
-      const ratio = nextZoom / oldZoom;
-
-      mapPanX = relX - (relX - mapPanX) * ratio + (mid.x - pinchLastMidX);
-      mapPanY = relY - (relY - mapPanY) * ratio + (mid.y - pinchLastMidY);
-      mapZoom = nextZoom;
-
-      pinchLastMidX = mid.x;
-      pinchLastMidY = mid.y;
-      clampMapPan();
-      scheduleMapRender();
-    } else if (isDragging && e.touches.length === 1) {
-      const dx = e.touches[0].clientX - startX;
-      const dy = e.touches[0].clientY - startY;
-      // Only treat as drag when moved > 5px so tapping pins stays responsive
-      if (Math.hypot(dx, dy) > 5) {
-        e.preventDefault();
-        mapPanX = origX + dx;
-        mapPanY = origY + dy;
-        clampMapPan();
-        scheduleMapRender();
-      }
-    }
-  }, { passive: false });
-
-  viewport.addEventListener('touchend', e => {
-    if (e.touches.length === 1 && isPinching) {
-      // Seamless transition from 2 fingers back to 1 finger without jumping
-      isPinching = false;
-      isDragging = true;
-      startX = e.touches[0].clientX;
-      startY = e.touches[0].clientY;
-      origX = mapPanX;
-      origY = mapPanY;
-    } else if (e.touches.length === 0) {
-      isDragging = false;
-      isPinching = false;
-      setInteracting(false);
-    }
-  });
+  mapFitTile();
 }
 
 function filterNavDay(day, btnEl) {
@@ -2556,9 +2339,7 @@ function renderNavMapAndList() {
   }).join('');
 }
 
-/* ===== 導航連結、GPX、離線下載 ===== */
-let navProvider = 'google';
-try { navProvider = localStorage.getItem('nav_provider') || 'google'; } catch (e) {}
+/* ===== 導航連結 ===== */
 function navLinks(loc) {
   const ll = `${loc.lat},${loc.lng}`, nm = encodeURIComponent(loc.jp || loc.name);
   return {
@@ -2566,22 +2347,6 @@ function navLinks(loc) {
     apple: `https://maps.apple.com/?daddr=${ll}&dirflg=d&q=${nm}`,
     organic: `om://map?v=1&ll=${ll}&n=${nm}`
   };
-}
-function updateProvPills() { document.querySelectorAll('#nav-filter-pills .prov').forEach(b => b.classList.toggle('on', b.dataset.prov === navProvider)); }
-function setNavProvider(p) {
-  navProvider = p; try { localStorage.setItem('nav_provider', p); } catch (e) {}
-  updateProvPills(); renderNavMapAndList();
-}
-function exportGpx() {
-  const w = getActiveNavLocations().map(l => `<wpt lat="${l.lat}" lon="${l.lng}"><name>${escapeHtml('D' + l.day + '#' + l.num + ' ' + l.name)}</name><desc>${escapeHtml([l.jp, l.addr, l.tel && ('TEL ' + l.tel), l.mapcode && ('Mapcode ' + l.mapcode)].filter(Boolean).join(' / '))}</desc></wpt>`).join('\n');
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Okinawa trip" xmlns="http://www.topografix.com/GPX/1/1">\n${w}\n</gpx>`;
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([xml], { type: 'application/gpx+xml' })); a.download = 'okinawa-trip.gpx';
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
-}
-function goDownloadTiles() {
-  const nav = document.querySelector('.nav-btn[onclick*="\'guide\'"]'); switchTab('guide', nav);
-  const sb = [...document.querySelectorAll('.sub-tab-btn')].find(b => b.textContent.includes('找附近')); switchGuideTab('near', sb);
-  setTimeout(() => { const c = document.getElementById('tile-dl-card'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 200);
 }
 
 function buildNavPopupHtml(loc) {
@@ -2972,7 +2737,7 @@ function nearInit() {
   nearRenderChips();
   nearRenderDataStatus();
   initNearMapLibre();
-  if (!nearLoadDB()) nearDownload(true);
+  nearEnsureDB().then(db => { if (!db) nearDownload(true); });
 }
 function nearZoom(f) { tmZoomBy(-Math.log2(f)); }
 function nearReset() { tmSetView(26.5, 127.98, 9.2); }
@@ -2990,9 +2755,29 @@ const NEAR_DB_KEY = 'okinawa_nearby_v1';
 const NEAR_STATIC_URL = './nearby_poi.json';
 let nearCat = null, nearDB = undefined;
 function nearLoadDB() {
-  if (nearDB !== undefined) return nearDB;
-  try { nearDB = JSON.parse(localStorage.getItem(NEAR_DB_KEY) || 'null'); } catch (e) { nearDB = null; }
-  return nearDB;
+  return nearDB || null;
+}
+async function nearEnsureDB() {
+  if (nearDB) return nearDB;
+  try {
+    let db = await idbGet(NEAR_DB_KEY);
+    if (!db) {
+      const legacy = localStorage.getItem(NEAR_DB_KEY);
+      if (legacy) {
+        db = JSON.parse(legacy);
+        if (db && Array.isArray(db.pois)) {
+          await idbPut(NEAR_DB_KEY, db).catch(() => {});
+          localStorage.removeItem(NEAR_DB_KEY);
+        }
+      }
+    }
+    if (db && Array.isArray(db.pois)) {
+      nearDB = db;
+      nearRenderDataStatus();
+      return nearDB;
+    }
+  } catch (e) {}
+  return null;
 }
 async function nearDownload(silent) {
   const btn = document.getElementById('near-dl-btn'), st = document.getElementById('near-data-status');
@@ -3005,8 +2790,8 @@ async function nearDownload(silent) {
     if (!data || !Array.isArray(data.pois) || !data.pois.length) throw new Error('資料格式錯誤或為空');
     const db = { ts: data.ts || Date.now(), pois: data.pois };
     nearDB = db;
-    try { localStorage.setItem(NEAR_DB_KEY, JSON.stringify(db)); }
-    catch (e) { if (st) st.textContent = '已載入本次使用（瀏覽器儲存空間不足，無法永久快取）。'; }
+    await idbPut(NEAR_DB_KEY, db).catch(() => {});
+    try { localStorage.removeItem(NEAR_DB_KEY); } catch (e) {}
     nearRenderDataStatus();
     if (nearCat !== null) nearShowResults();
     if (!silent) showToast(`已更新離線資料（共 ${db.pois.length} 筆）`);
@@ -3256,18 +3041,7 @@ function mapFitTile() {
   mlMap.fitBounds(bounds, { padding: 48, maxZoom: 14, duration: 400 });
 }
 
-function mapMode(m) {
-  mapModeCur = m;
-  document.getElementById('map-tile').style.display = m === 'tile' ? 'block' : 'none';
-  document.getElementById('map-viewport').style.display = m === 'svg' ? '' : 'none';
-  document.getElementById('mm-tile').className = 'btn ' + (m === 'tile' ? 'btn-gold' : 'btn-soft');
-  document.getElementById('mm-svg').className = 'btn ' + (m === 'svg' ? 'btn-gold' : 'btn-soft');
-  if (m === 'tile') {
-    initMapLibre().then(() => { if (mlMap) { mlMap.resize(); mapFitTile(); } });
-  } else {
-    resetMapView();
-  }
-}
+
 
 function toggleExtraLayer(kind) {
   if (kind === 'rainy') showRainyPins = !showRainyPins;
@@ -4110,7 +3884,7 @@ function uploadSouvenirImage(id, event) {
       canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
       const item = getSouvenirList().find(i => i.id === id);
       if (item) {
-        item.image = canvas.toDataURL('image/jpeg', 0.8);
+        item.image = canvas.toDataURL('image/webp', 0.8);
         saveData();
         renderAdminSouvenirs();
         renderSouvenirs();
@@ -4353,8 +4127,9 @@ async function pushToGitHub() {
     // Step 2: Encode appData (never includes GH_CONFIG_KEY) as UTF-8 Base64 and PUT
     setGhStatus('☁️ 正在上傳行程資料至 GitHub Private Repo...', 'info');
     const outDoc = Object.assign({}, cloudDoc || { schema: 2 }, { appData });
-    if (outDoc.static && Array.isArray(appData.souvenirList)) {
-      outDoc.static = Object.assign({}, outDoc.static, { SOUVENIR_ITEMS: appData.souvenirList });
+    if (outDoc.static && outDoc.static.SOUVENIR_ITEMS) {
+      outDoc.static = Object.assign({}, outDoc.static);
+      delete outDoc.static.SOUVENIR_ITEMS;
     }
     const jsonString = JSON.stringify(outDoc, null, 2);
     const encodedContent = utf8ToBase64(jsonString);
@@ -4495,7 +4270,9 @@ async function fetchCloudDoc(cfg, timeoutMs = 8000) {
   }
 }
 function cacheCloudDoc() {
-  try { localStorage.setItem(CLOUD_CACHE_KEY, JSON.stringify(cloudDoc)); } catch (e) {}
+  idbPut(CLOUD_CACHE_KEY, cloudDoc).then(() => {
+    try { localStorage.removeItem(CLOUD_CACHE_KEY); } catch (e) {}
+  }).catch(() => {});
 }
 function slotGet(obj, path) {
   return path.split('.').reduce((a, k) => (a == null ? a : a[k]), obj);
@@ -4583,12 +4360,13 @@ function applyCloudDoc(doc, localApp) {
   if (!appData.luggage || !appData.luggage.length) appData.luggage = JSON.parse(JSON.stringify((doc.appData && doc.appData.luggage) || []));
   if (!Array.isArray(appData.souvenirList)) appData.souvenirList = JSON.parse(JSON.stringify(SOUVENIR_ITEMS || []));
   if (!appData.routes || typeof appData.routes !== 'object') appData.routes = {};
+  if (!appData.airportFavs || typeof appData.airportFavs !== 'object') appData.airportFavs = {};
+  apLoadFavs();
   applySlots(doc);
 }
-let mapInited = false;
 function renderAll() {
   renderTripAll(); renderPack();
-  if (!mapInited) { initMapPanning(); mapInited = true; }
+  if (apInited && AP_F) { apLoadFavs(); apUpdateFavCount(); apSyncFavMarkers(); apRenderList(); }
   renderNavMapAndList(); renderDiningOptions(); renderOrderMenu(); renderQuickPhrases();
   renderDict(); renderSouvenirs(); renderBackupAndGourmet(); renderSpots();
   renderAdminPretrip(); populateFlightForm(); populateStayForms(); renderAdminItinerary(); renderAdminSouvenirs();
@@ -4613,8 +4391,17 @@ async function boot() {
   const cfg = getGhCfg();
   let cachedDoc = null;
   try {
-    const raw = localStorage.getItem(CLOUD_CACHE_KEY);
-    if (raw) cachedDoc = JSON.parse(raw);
+    cachedDoc = await idbGet(CLOUD_CACHE_KEY);
+    if (!cachedDoc) {
+      const raw = localStorage.getItem(CLOUD_CACHE_KEY);
+      if (raw) {
+        cachedDoc = JSON.parse(raw);
+        if (cachedDoc) {
+          await idbPut(CLOUD_CACHE_KEY, cachedDoc).catch(() => {});
+          localStorage.removeItem(CLOUD_CACHE_KEY);
+        }
+      }
+    }
   } catch (e) {}
 
   let localApp = null;
@@ -4940,13 +4727,18 @@ let apInited = false, apCurrentId = null, apFavOnly = false;
 let apFavs = {};
 
 function apLoadFavs() {
+  let localFavs = {};
   try {
     const raw = localStorage.getItem(AP_FAV_KEY);
-    if (raw) apFavs = JSON.parse(raw) || {};
-  } catch (e) { apFavs = {}; }
+    if (raw) localFavs = JSON.parse(raw) || {};
+  } catch (e) {}
+  const cloudFavs = (appData && appData.airportFavs && typeof appData.airportFavs === 'object') ? appData.airportFavs : {};
+  apFavs = Object.assign({}, localFavs, cloudFavs);
 }
 
 function apSaveFavs() {
+  appData.airportFavs = Object.assign({}, apFavs);
+  saveData();
   try { localStorage.setItem(AP_FAV_KEY, JSON.stringify(apFavs)); } catch (e) {}
 }
 
