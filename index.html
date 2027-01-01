@@ -1154,7 +1154,7 @@
     #ap-stage{position:absolute;left:0;top:0;transform-origin:0 0;}
     #ap-stage img{display:block;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none;}
     #ap-stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;}
-    .ap-m{cursor:pointer;}
+    .ap-ic{fill:transparent;stroke:transparent;stroke-width:.6;cursor:pointer;transition:fill .15s,stroke .15s;}.ap-ic.on{fill:rgba(246,210,122,.35);stroke:#3E3A39;}#ap-ic-tip{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:#FFFCF6;color:#3E3A39;border:2.5px solid #3E3A39;border-radius:99px;padding:5px 14px;font-size:13px;font-weight:800;white-space:nowrap;z-index:15;pointer-events:none;opacity:0;transition:opacity .18s ease;box-shadow:0 3px 10px rgba(0,0,0,.14);}#ap-ic-tip.show{opacity:1;}.ap-m{cursor:pointer;}
     .ap-m rect{fill:#d96b00;stroke:#fff;stroke-width:.35;transition:fill .15s ease, stroke .15s ease;}
     .ap-i .ap-m rect{fill:#0068ad;}
     .ap-m text.ap-id{fill:#fff;font:700 4.3px system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none;}
@@ -1411,7 +1411,7 @@
           <button type="button" class="map-ctrl-btn" onclick="apZoom(1/1.45)" title="縮小">－</button>
           <button type="button" class="map-ctrl-btn" onclick="apFit()" title="重置視角" style="font-size:12px;">重置</button>
         </div>
-        <div id="ap-view"><div id="ap-stage"></div></div>
+        <div id="ap-view"><div id="ap-stage"></div><div id="ap-ic-tip"></div></div>
         <div class="map-legend-bar">
           <span><i class="legend-dot" style="background:#d96b00;"></i>國內線</span>
           <span><i class="legend-dot" style="background:#0068ad;"></i>國際線</span>
@@ -4718,9 +4718,9 @@ function initTripSwipe() {
 /* =========================================================
    AIRPORT MAP (那霸機場 1F–4F 國內線/國際線 + 喜愛標記)
    ========================================================= */
-let AP_F = null, AP_C = null, apLoadingPromise = null;
+let AP_F = null, AP_C = null, AP_ICONS = [], apLoadingPromise = null, apIcTipTimer = null;
 const AP_DATA_URL = './airport_data.json';
-const AP_IDB_KEY = 'okinawa_airport_data_v4';
+const AP_IDB_KEY = 'okinawa_airport_data_v6';
 const AP_FAV_KEY = 'okinawa_airport_favs_v1';
 let apFloor = 2, apTerm = 0, apK = 1, apX = 0, apY = 0;
 let apInited = false, apCurrentId = null, apFavOnly = false;
@@ -4785,6 +4785,7 @@ async function apEnsureData() {
       }
       AP_F = data.F;
       AP_C = data.C;
+      AP_ICONS = data.ICONS || [];
       return true;
     } catch (e) {
       if (listEl) listEl.innerHTML = '<span class="text-xs" style="color:var(--danger);">❌ 無法載入 airport_data.json，請確認檔案已上傳至同一資料夾。</span>';
@@ -4920,7 +4921,31 @@ function apShow(floor, term) {
     return `<g class="ap-m${isFav ? ' fav' : ''}" data-id="${id}">${line}<rect x="${px - 5.2}" y="${py - 3}" width="10.4" height="6" rx="1"/><text class="ap-id" x="${px}" y="${py}">${id}</text><g class="ap-heart-badge" transform="translate(${px + 4.8},${py - 2.8})"><circle r="2.2" fill="#F6D27A" stroke="#3E3A39" stroke-width=".35"/><text x="0" y=".15" font-size="2.8" fill="#E11D48" text-anchor="middle" dominant-baseline="central">♥</text></g></g>`;
   }).join('');
 
-  st.innerHTML = `<img src="${f.img}" alt="${floor}F 平面圖"><svg viewBox="0 0 ${f.w} ${f.h}">${g}</svg>`;
+  const icSvg = (f.ic || []).map(([idx, cx, cy, sz]) => {
+    const pad = Math.max(sz * 0.65, 3.6);
+    const nm = AP_ICONS[idx] || '';
+    return `<rect class="ap-ic" data-name="${escapeAttr(nm)}" x="${(cx - pad).toFixed(1)}" y="${(cy - pad).toFixed(1)}" width="${(pad * 2).toFixed(1)}" height="${(pad * 2).toFixed(1)}" rx="1.2"/>`;
+  }).join('');
+
+  st.innerHTML = `<img src="${f.img}" alt="${floor}F 平面圖"><svg viewBox="0 0 ${f.w} ${f.h}">${icSvg}${g}</svg>`;
+  st.querySelectorAll('.ap-ic').forEach(el => {
+    el.onclick = e => {
+      if (apMoved) return;
+      e.stopPropagation();
+      st.querySelectorAll('.ap-ic.on').forEach(x => x.classList.remove('on'));
+      el.classList.add('on');
+      const tip = document.getElementById('ap-ic-tip');
+      if (tip) {
+        tip.textContent = '📍 ' + el.dataset.name;
+        tip.classList.add('show');
+        clearTimeout(apIcTipTimer);
+        apIcTipTimer = setTimeout(() => {
+          tip.classList.remove('show');
+          el.classList.remove('on');
+        }, 2400);
+      }
+    };
+  });
   st.querySelectorAll('.ap-m').forEach(el => {
     el.onclick = () => { if (!apMoved) apOpenShop(el.dataset.id, false); };
   });
