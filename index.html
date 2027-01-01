@@ -1154,7 +1154,7 @@
     #ap-stage{position:absolute;left:0;top:0;transform-origin:0 0;}
     #ap-stage img{display:block;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none;}
     #ap-stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;}
-    .ap-ic{fill:transparent;stroke:transparent;stroke-width:.6;cursor:pointer;transition:fill .15s,stroke .15s;}.ap-ic.on{fill:rgba(246,210,122,.35);stroke:#3E3A39;}#ap-ic-tip{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:#FFFCF6;color:#3E3A39;border:2.5px solid #3E3A39;border-radius:99px;padding:5px 14px;font-size:13px;font-weight:800;white-space:nowrap;z-index:15;pointer-events:none;opacity:0;transition:opacity .18s ease;box-shadow:0 3px 10px rgba(0,0,0,.14);}#ap-ic-tip.show{opacity:1;}.ap-m{cursor:pointer;}
+    .ap-ic{fill:rgba(0,0,0,0.001);stroke:transparent;stroke-width:.8;cursor:pointer;pointer-events:all;transition:fill .15s,stroke .15s;}.ap-ic.on{fill:rgba(246,210,122,.35);stroke:#3E3A39;}#ap-ic-tip{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:#FFFCF6;color:#3E3A39;border:2.5px solid #3E3A39;border-radius:99px;padding:5px 14px;font-size:13px;font-weight:800;white-space:nowrap;z-index:15;pointer-events:none;opacity:0;transition:opacity .18s ease;box-shadow:0 3px 10px rgba(0,0,0,.14);}#ap-ic-tip.show{opacity:1;}.ap-m{cursor:pointer;}
     .ap-m rect{fill:#d96b00;stroke:#fff;stroke-width:.35;transition:fill .15s ease, stroke .15s ease;}
     .ap-i .ap-m rect{fill:#0068ad;}
     .ap-m text.ap-id{fill:#fff;font:700 4.3px system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none;}
@@ -4720,7 +4720,7 @@ function initTripSwipe() {
    ========================================================= */
 let AP_F = null, AP_C = null, AP_ICONS = [], apLoadingPromise = null, apIcTipTimer = null;
 const AP_DATA_URL = './airport_data.json';
-const AP_IDB_KEY = 'okinawa_airport_data_v6';
+const AP_IDB_KEY = 'okinawa_airport_data_v7';
 const AP_FAV_KEY = 'okinawa_airport_favs_v1';
 let apFloor = 2, apTerm = 0, apK = 1, apX = 0, apY = 0;
 let apInited = false, apCurrentId = null, apFavOnly = false;
@@ -4922,15 +4922,15 @@ function apShow(floor, term) {
   }).join('');
 
   const icSvg = (f.ic || []).map(([idx, cx, cy, sz]) => {
-    const pad = Math.max(sz * 0.65, 3.6);
+    const pad = Math.max(sz * 0.95, 6.5);
     const nm = AP_ICONS[idx] || '';
-    return `<rect class="ap-ic" data-name="${escapeAttr(nm)}" x="${(cx - pad).toFixed(1)}" y="${(cy - pad).toFixed(1)}" width="${(pad * 2).toFixed(1)}" height="${(pad * 2).toFixed(1)}" rx="1.2"/>`;
+    return `<rect class="ap-ic" pointer-events="all" data-name="${escapeAttr(nm)}" x="${(cx - pad).toFixed(1)}" y="${(cy - pad).toFixed(1)}" width="${(pad * 2).toFixed(1)}" height="${(pad * 2).toFixed(1)}" rx="1.5"/>`;
   }).join('');
 
   st.innerHTML = `<img src="${f.img}" alt="${floor}F 平面圖"><svg viewBox="0 0 ${f.w} ${f.h}">${icSvg}${g}</svg>`;
   st.querySelectorAll('.ap-ic').forEach(el => {
     el.onclick = e => {
-      if (apMoved) return;
+      if (apMoved > 14) return;
       e.stopPropagation();
       st.querySelectorAll('.ap-ic.on').forEach(x => x.classList.remove('on'));
       el.classList.add('on');
@@ -4947,7 +4947,7 @@ function apShow(floor, term) {
     };
   });
   st.querySelectorAll('.ap-m').forEach(el => {
-    el.onclick = () => { if (!apMoved) apOpenShop(el.dataset.id, false); };
+    el.onclick = () => { if (apMoved <= 14) apOpenShop(el.dataset.id, false); };
   });
 
   document.querySelectorAll('#ap-floor-bar .ap-floor-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.f) === floor));
@@ -4989,7 +4989,7 @@ function apInit() {
         apDraw();
       }
       P.set(e.pointerId, c);
-      if (apMoved > 5) apMoved = 9;
+      if (apMoved > 14) apMoved = 99;
     });
     ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, e => P.delete(e.pointerId)));
     v.addEventListener('wheel', e => {
