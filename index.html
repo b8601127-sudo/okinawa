@@ -1149,9 +1149,9 @@
     .ap-term-btn.active[data-term="1"]{background:var(--aqua);border-color:var(--ink);}
     .ap-fav-filter{border:2.5px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:14px;padding:7px 10px;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;}
     .ap-fav-filter.active{background:#FFE4E6;color:#BE123C;border-color:#BE123C;}
-    #ap-view{width:100%;height:44vh;min-height:260px;max-height:420px;overflow:hidden;position:relative;touch-action:none;background:#fdf6dc;cursor:grab;user-select:none;-webkit-user-select:none;}
+    #ap-view{width:100%;height:44vh;min-height:260px;max-height:420px;overflow:hidden;position:relative;touch-action:none;background:#ffffff;cursor:grab;user-select:none;-webkit-user-select:none;}
     #ap-view:active{cursor:grabbing;}
-    #ap-stage{position:absolute;transform-origin:0 0;will-change:transform;}
+    #ap-stage{position:absolute;left:0;top:0;transform-origin:0 0;}
     #ap-stage img{display:block;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none;}
     #ap-stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;}
     .ap-m{cursor:pointer;}
@@ -4720,7 +4720,7 @@ function initTripSwipe() {
    ========================================================= */
 let AP_F = null, AP_C = null, apLoadingPromise = null;
 const AP_DATA_URL = './airport_data.json';
-const AP_IDB_KEY = 'okinawa_airport_data_v3';
+const AP_IDB_KEY = 'okinawa_airport_data_v4';
 const AP_FAV_KEY = 'okinawa_airport_favs_v1';
 let apFloor = 2, apTerm = 0, apK = 1, apX = 0, apY = 0;
 let apInited = false, apCurrentId = null, apFavOnly = false;
@@ -4751,9 +4751,17 @@ function apUpdateFavCount() {
   if (el) el.textContent = apFavCount();
 }
 
+let apLastK = -1;
 function apDraw() {
   const st = document.getElementById('ap-stage');
-  if (st) st.style.transform = `translate3d(${apX}px, ${apY}px, 0) scale(${apK})`;
+  const f = apCur();
+  if (!st || !f) return;
+  if (apK !== apLastK) {
+    st.style.width = (f.w * apK) + 'px';
+    st.style.height = (f.h * apK) + 'px';
+    apLastK = apK;
+  }
+  st.style.transform = `translate3d(${apX}px, ${apY}px, 0)`;
 }
 
 function apCur() {
@@ -4919,6 +4927,7 @@ function apShow(floor, term) {
 
   document.querySelectorAll('#ap-floor-bar .ap-floor-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.f) === floor));
   document.querySelectorAll('#map-panel-airport .ap-term-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.term) === term));
+  apLastK = -1;
   apUpdateFavCount();
   apRenderList();
   apFit();
