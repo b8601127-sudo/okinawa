@@ -4446,6 +4446,7 @@ async function pushToGitHub() {
 
     // Step 2: Encode appData (never includes GH_CONFIG_KEY) as UTF-8 Base64 and PUT
     setGhStatus('☁️ 正在上傳行程資料至 GitHub Private Repo...', 'info');
+    appData.airportFavs = Object.assign({}, apFavs);
     const outDoc = Object.assign({}, cloudDoc || { schema: 2 }, { appData });
     if (outDoc.static && outDoc.static.SOUVENIR_ITEMS) {
       outDoc.static = Object.assign({}, outDoc.static);
@@ -4680,13 +4681,14 @@ function applyCloudDoc(doc, localApp) {
   if (!appData.luggage || !appData.luggage.length) appData.luggage = JSON.parse(JSON.stringify((doc.appData && doc.appData.luggage) || []));
   if (!Array.isArray(appData.souvenirList)) appData.souvenirList = JSON.parse(JSON.stringify(SOUVENIR_ITEMS || []));
   if (!appData.routes || typeof appData.routes !== 'object') appData.routes = {};
+  const cloudHasFavs = !localApp && !!(doc && doc.appData && Object.prototype.hasOwnProperty.call(doc.appData, 'airportFavs'));
   if (!appData.airportFavs || typeof appData.airportFavs !== 'object') appData.airportFavs = {};
-  apLoadFavs();
+  apLoadFavs(cloudHasFavs);
   applySlots(doc);
 }
 function renderAll() {
   renderTripAll(); renderPack();
-  if (apInited && AP_F) { apLoadFavs(); apUpdateFavCount(); apSyncFavMarkers(); apRenderList(); }
+  apUpdateFavCount(); if (apInited && AP_F) { apSyncFavMarkers(); apRenderList(); }
   renderNavMapAndList(); renderDiningOptions(); renderOrderMenu(); renderQuickPhrases();
   renderDict(); renderSouvenirs(); renderBackupAndGourmet(); renderSpots();
   renderAdminPretrip(); populateFlightForm(); populateStayForms(); renderAdminItinerary(); renderAdminSouvenirs();
@@ -5046,14 +5048,27 @@ let apFloor = 2, apTerm = 0, apK = 1, apX = 0, apY = 0;
 let apInited = false, apCurrentId = null, apFavOnly = false;
 let apFavs = {};
 
-function apLoadFavs() {
-  let localFavs = {};
-  try {
-    const raw = localStorage.getItem(AP_FAV_KEY);
-    if (raw) localFavs = JSON.parse(raw) || {};
-  } catch (e) {}
-  const cloudFavs = (appData && appData.airportFavs && typeof appData.airportFavs === 'object') ? appData.airportFavs : {};
-  apFavs = Object.assign({}, localFavs, cloudFavs);
+function apLoadFavs(fromCloudOverride) {
+  const hasAppFavs = !!(appData && appData.airportFavs && typeof appData.airportFavs === 'object');
+  const appFavsObj = hasAppFavs ? appData.airportFavs : {};
+  if (fromCloudOverride) {
+    apFavs = Object.assign({}, appFavsObj);
+    try { localStorage.setItem(AP_FAV_KEY, JSON.stringify(apFavs)); } catch (e) {}
+    return;
+  }
+  if (Object.keys(appFavsObj).length > 0) {
+    apFavs = Object.assign({}, appFavsObj);
+  } else {
+    let legacy = {};
+    try {
+      const raw = localStorage.getItem(AP_FAV_KEY);
+      if (raw) legacy = JSON.parse(raw) || {};
+    } catch (e) {}
+    apFavs = Object.assign({}, legacy);
+    if (Object.keys(apFavs).length > 0) {
+      appData.airportFavs = Object.assign({}, apFavs);
+    }
+  }
 }
 
 function apSaveFavs() {
