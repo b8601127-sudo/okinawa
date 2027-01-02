@@ -1015,16 +1015,6 @@
     .sv-thumb-btn{width:46px;height:46px;padding:0;border:2.5px solid var(--ink);border-radius:12px;overflow:hidden;background:var(--bg-sand);cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:transform .12s ease;}
     .sv-thumb-btn:active{transform:scale(.92);}
     .sv-thumb-btn img{width:100%;height:100%;object-fit:cover;display:block;}
-    .info-img-section{margin-top:12px;padding-top:10px;border-top:2px dashed var(--border-light);}
-    .info-img-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;}
-    .info-img-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
-    .info-img-item{display:flex;flex-direction:column;gap:4px;min-width:0;}
-    .info-img-thumb{width:100%;aspect-ratio:4/3;padding:0;border:2.5px solid var(--ink);border-radius:12px;overflow:hidden;background:var(--bg-sand);cursor:pointer;display:block;transition:transform .12s ease;}
-    .info-img-thumb:active{transform:scale(.95);}
-    .info-img-thumb img{width:100%;height:100%;object-fit:cover;display:block;}
-    .info-img-cap{font-size:11.5px;font-weight:700;color:var(--ink);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-    .admin-img-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1.5px dashed var(--border-light);}
-    .admin-img-row:last-child{border-bottom:none;}
     .sv-bubble-img{width:100%;max-height:56vh;object-fit:contain;border:3px solid var(--ink);border-radius:16px;background:#fff;display:block;margin:10px 0;}
     .sv-gallery-wrap{position:relative;margin:10px 0;touch-action:pan-y;user-select:none;}
     .sv-gallery-wrap .sv-bubble-img{margin:0;}
@@ -1114,6 +1104,132 @@
     }
     .slide-from-right { animation: slideFromRight 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
     .slide-from-left  { animation: slideFromLeft  0.24s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    /* Info Section Attached Images (Flights / Car / Hotel) */
+    .info-img-section {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 2px dashed var(--border-light);
+    }
+    .info-img-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .info-img-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .info-img-card {
+      position: relative;
+      border: 2.5px solid var(--ink);
+      border-radius: 14px;
+      background: var(--paper);
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      transition: transform .12s ease;
+    }
+    .info-img-card:active { transform: scale(.97); }
+    .info-img-card img {
+      width: 100%;
+      height: 92px;
+      object-fit: cover;
+      display: block;
+      background: #fff;
+      border-bottom: 2px solid var(--ink);
+    }
+    .info-img-label {
+      padding: 5px 8px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .info-img-del {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid var(--ink);
+      background: rgba(255, 252, 246, 0.94);
+      color: var(--danger);
+      font-size: 12px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 2;
+      padding: 0;
+    }
+    .hero-lightbox.barcode-mode {
+      background: #FFFFFF;
+    }
+    .hero-lightbox.barcode-mode img {
+      image-rendering: -webkit-optimize-contrast;
+      image-rendering: crisp-edges;
+      max-width: none;
+      max-height: none;
+      box-shadow: 0 2px 18px rgba(0, 0, 0, 0.08);
+    }
+    .lb-toolbar {
+      position: fixed;
+      left: 50%;
+      bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 252, 246, 0.96);
+      border: 2.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 5px 8px;
+      z-index: 310;
+      max-width: 94vw;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+    }
+    .lb-toolbar button {
+      border: 2px solid var(--ink);
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .lb-toolbar button.active {
+      background: var(--yellow);
+    }
+    .lb-caption {
+      position: fixed;
+      top: calc(14px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 252, 246, 0.96);
+      color: var(--ink);
+      border: 2.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: 12.5px;
+      font-weight: 800;
+      z-index: 310;
+      max-width: 90vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+    }
 
     /* Fullscreen Hero Image Lightbox (No Card, Pinch-Zoom & Pan) */
     .hero-lightbox {
@@ -1631,13 +1747,6 @@
           <div class="form-group"><label class="form-label">飛行時間</label><input class="form-input" id="f-in-dur"></div>
         </div>
         <div class="form-group"><label class="form-label">備註</label><input class="form-input" id="f-in-note" placeholder="例：起飛前 2.5 小時報到"></div>
-        <div class="info-img-section">
-          <div class="info-img-head">
-            <span class="font-bold text-sm" style="color:var(--ocean-deep);">🖼️ 航班相關圖片（電子機票等）</span>
-            <label class="btn btn-soft btn-sm" style="cursor:pointer;">＋ 新增圖片<input type="file" accept="image/*" multiple style="display:none;" onchange="uploadInfoImage('flights', event)"></label>
-          </div>
-          <div id="admin-img-list-flights"></div>
-        </div>
         <button class="btn btn-deep btn-block mt-2" onclick="saveFlightForm()">💾 儲存機票資訊</button>
       </div>
     </div>
@@ -1653,14 +1762,7 @@
         </div>
         <div class="form-group"><label class="form-label">機場接駁車資訊</label><input class="form-input" id="c-shuttle"></div>
         <div class="form-group"><label class="form-label">注意事項與備註</label><textarea class="form-textarea" id="c-note"></textarea></div>
-        <div class="info-img-section">
-          <div class="info-img-head">
-            <span class="font-bold text-sm" style="color:var(--ocean-deep);">🖼️ 租車相關圖片（接駁車位置圖等）</span>
-            <label class="btn btn-soft btn-sm" style="cursor:pointer;">＋ 新增圖片<input type="file" accept="image/*" multiple style="display:none;" onchange="uploadInfoImage('car', event)"></label>
-          </div>
-          <div id="admin-img-list-car"></div>
-        </div>
-        <button class="btn btn-primary btn-block mt-2" onclick="saveCarForm()">💾 儲存租車資訊</button>
+        <button class="btn btn-primary btn-block" onclick="saveCarForm()">💾 儲存租車資訊</button>
       </div>
 
       <div class="card">
@@ -1671,14 +1773,7 @@
           <div class="form-group"><label class="form-label">費用說明</label><input class="form-input" id="h-price"></div>
         </div>
         <div class="form-group"><label class="form-label">早餐時段與備註</label><textarea class="form-textarea" id="h-breakfast"></textarea></div>
-        <div class="info-img-section">
-          <div class="info-img-head">
-            <span class="font-bold text-sm" style="color:var(--ocean-deep);">🖼️ 住宿相關圖片（訂房憑證、園區圖等）</span>
-            <label class="btn btn-soft btn-sm" style="cursor:pointer;">＋ 新增圖片<input type="file" accept="image/*" multiple style="display:none;" onchange="uploadInfoImage('hotel', event)"></label>
-          </div>
-          <div id="admin-img-list-hotel"></div>
-        </div>
-        <button class="btn btn-deep btn-block mt-2" onclick="saveHotelForm()">💾 儲存住宿資訊</button>
+        <button class="btn btn-deep btn-block" onclick="saveHotelForm()">💾 儲存住宿資訊</button>
       </div>
     </div>
 
@@ -1905,9 +2000,17 @@
   </div>
 </div>
 
-<!-- Fullscreen Hero Image Lightbox -->
+<!-- Fullscreen Hero / Info Image Lightbox -->
 <div class="hero-lightbox" id="hero-lightbox" aria-hidden="true">
-  <img id="hero-lightbox-img" alt="行程首圖">
+  <div class="lb-caption" id="lb-caption" style="display:none;"></div>
+  <img id="hero-lightbox-img" alt="圖片檢視">
+  <div class="lb-toolbar" id="lb-toolbar" style="display:none;">
+    <button type="button" id="lb-btn-1to1" onclick="setLightboxBarcode1to1()" style="display:none;">1:1 實際條碼</button>
+    <button type="button" id="lb-btn-fit" onclick="resetLightboxFit()">符合螢幕</button>
+    <button type="button" id="lb-btn-zin" onclick="stepLightboxZoom(1.35)">＋</button>
+    <button type="button" id="lb-btn-zout" onclick="stepLightboxZoom(1/1.35)">－</button>
+    <button type="button" onclick="closeHeroLightbox()" style="background:var(--coral);">關閉</button>
+  </div>
 </div>
 
 
@@ -2128,126 +2231,89 @@ function togglePretrip(id) {
   }
 }
 
-const INFO_IMG_META = {
-  flights: { badge: '✈️ 航班資訊圖片', placeholder: '例：去程電子機票、報到條碼' },
-  car:     { badge: '🚗 租車相關圖片', placeholder: '例：接駁車位置圖、預約單' },
-  hotel:   { badge: '🏨 住宿相關圖片', placeholder: '例：訂房確認單、園區地圖' }
-};
-
-function getInfoImages(sec) {
-  if (!appData[sec]) appData[sec] = {};
-  if (!Array.isArray(appData[sec].images)) appData[sec].images = [];
-  return appData[sec].images;
-}
-
-function renderInfoImgStripHtml(sec) {
-  const imgs = getInfoImages(sec);
-  const meta = INFO_IMG_META[sec];
-  const grid = imgs.length ? `<div class="info-img-grid">${imgs.map((it, idx) => `
-    <div class="info-img-item">
-      <button type="button" class="info-img-thumb" onclick="openInfoImgModal('${sec}', ${idx})" title="點擊開啟氣泡卡">
-        <img src="${escapeAttr(it.image)}" alt="${escapeAttr(it.title || '附圖')}" loading="lazy">
-      </button>
-      <div class="info-img-cap">${escapeHtml(it.title || '圖片 ' + (idx + 1))}</div>
-    </div>`).join('')}</div>` : `<div class="text-xs text-muted">尚未新增圖片（${meta.placeholder}）</div>`;
+function renderInfoImagesHtml(section, title, hint) {
+  const obj = appData[section] || {};
+  const imgs = Array.isArray(obj.images) ? obj.images : [];
+  const grid = imgs.length ? `<div class="info-img-grid">${imgs.map(im => `
+    <div class="info-img-card" onclick="openInfoImgModal('${section}', '${escapeAttr(im.id)}')">
+      <button type="button" class="info-img-del" onclick="event.stopPropagation(); deleteInfoImage('${section}', '${escapeAttr(im.id)}')" title="刪除圖片">✕</button>
+      <img src="${escapeAttr(im.data)}" alt="${escapeAttr(im.label || '圖片')}" loading="lazy">
+      <div class="info-img-label">${escapeHtml(im.label || '點擊檢視')}</div>
+    </div>
+  `).join('')}</div>` : `<div class="text-xs text-muted">${escapeHtml(hint)}</div>`;
   return `
     <div class="info-img-section">
       <div class="info-img-head">
-        <span class="font-bold text-xs" style="color:var(--ocean-deep);">🖼️ 相關圖片（點擊放大氣泡卡）</span>
-        <label class="btn btn-soft btn-sm" style="cursor:pointer;padding:4px 9px;font-size:11.5px;">＋ 新增圖片<input type="file" accept="image/*" multiple style="display:none;" onchange="uploadInfoImage('${sec}', event)"></label>
+        <span class="font-bold text-xs" style="color:var(--ocean-deep);">${escapeHtml(title)}</span>
+        <label class="btn btn-gold btn-sm" style="cursor:pointer; padding:4px 10px;">
+          ＋ 新增圖片
+          <input type="file" accept="image/*" style="display:none;" onchange="addInfoImage('${section}', event)">
+        </label>
       </div>
       ${grid}
-    </div>`;
+    </div>
+  `;
 }
 
-function openInfoImgModal(sec, idx) {
-  const imgs = getInfoImages(sec);
-  if (!imgs.length || !imgs[idx]) return;
-  const meta = INFO_IMG_META[sec] || { badge: '🖼️ 相關圖片' };
-  bubbleGallery = imgs.map((it, i) => ({
-    badge: meta.badge,
-    title: it.title || `圖片 ${i + 1}`,
-    note: '',
-    image: it.image
-  }));
-  bubbleGalleryIdx = idx;
-  renderBubbleImg();
-  document.getElementById('sv-img-modal').classList.add('open');
-}
+function addInfoImage(section, event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const defaultLabel = section === 'flights' ? '電子機票 / 條碼' : (section === 'car' ? '接駁車位置圖' : '住宿憑證 / 地圖');
+  const rawName = (file.name || '').replace(/\.[^.]+$/, '');
+  const label = prompt('請輸入圖片名稱（例如：去程電子機票、接駁車位置圖）：', rawName || defaultLabel);
+  if (label === null) { event.target.value = ''; return; }
+  const finalLabel = label.trim() || defaultLabel;
 
-function renderAdminInfoImages(sec) {
-  const el = document.getElementById('admin-img-list-' + sec);
-  if (!el) return;
-  const imgs = getInfoImages(sec);
-  if (!imgs.length) {
-    el.innerHTML = `<div class="text-xs text-muted">尚未上傳圖片</div>`;
-    return;
-  }
-  el.innerHTML = imgs.map((it, idx) => `
-    <div class="admin-img-row">
-      <button type="button" class="sv-thumb-btn" style="width:42px;height:42px;" onclick="openInfoImgModal('${sec}', ${idx})" title="預覽氣泡卡"><img src="${escapeAttr(it.image)}" alt=""></button>
-      <input type="text" class="form-input" style="font-size:13px;padding:7px 10px;" value="${escapeAttr(it.title || '')}" placeholder="圖片說明（例：電子機票）" onchange="updateInfoImageTitle('${sec}', '${escapeAttr(it.id)}', this.value)">
-      <button type="button" class="btn btn-danger btn-sm" style="flex-shrink:0;" onclick="deleteInfoImage('${sec}', '${escapeAttr(it.id)}')">刪除</button>
-    </div>`).join('');
-}
-
-function uploadInfoImage(sec, event) {
-  const files = Array.from((event.target && event.target.files) || []);
-  if (!files.length) return;
-  const imgs = getInfoImages(sec);
-  let remaining = files.length;
-  files.forEach(file => {
-    const reader = new FileReader();
-    reader.onload = ev => {
-      const img = new Image();
-      img.onload = () => {
-        const maxDim = 1280;
-        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const isBarcode = (section === 'flights');
+      let dataUrl = ev.target.result;
+      // 航班電子機票保留高解析銳利度（避免條碼模糊）；租車與住宿適度壓縮但保留高清晰度以便放大
+      const maxDim = isBarcode ? 1800 : 1600;
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      if (!isBarcode || scale < 1 || file.size > 450000) {
         const canvas = document.createElement('canvas');
         canvas.width = Math.round(img.width * scale);
         canvas.height = Math.round(img.height * scale);
-        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        const baseName = (file.name || '').replace(/\.[^.]+$/, '');
-        imgs.push({
-          id: 'img-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-          title: baseName || ('圖片 ' + (imgs.length + 1)),
-          image: canvas.toDataURL('image/webp', 0.82)
-        });
-        remaining--;
-        if (remaining === 0) {
-          saveData();
-          renderFlightCard();
-          renderCarCard();
-          renderHotelCard();
-          renderAdminInfoImages(sec);
-          showToast(`已新增 ${files.length} 張圖片！`);
-        }
-      };
-      img.src = ev.target.result;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        dataUrl = isBarcode
+          ? canvas.toDataURL('image/png')
+          : canvas.toDataURL('image/webp', 0.88);
+      }
+      if (!appData[section]) appData[section] = {};
+      if (!Array.isArray(appData[section].images)) appData[section].images = [];
+      appData[section].images.push({
+        id: 'img-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+        label: finalLabel,
+        data: dataUrl,
+        w: img.width,
+        h: img.height
+      });
+      saveData();
+      if (section === 'flights') renderFlightCard();
+      else if (section === 'car') renderCarCard();
+      else if (section === 'hotel') renderHotelCard();
+      showToast('已新增圖片（記得可至後台同步雲端）');
     };
-    reader.readAsDataURL(file);
-  });
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
   event.target.value = '';
 }
 
-function updateInfoImageTitle(sec, id, val) {
-  const it = getInfoImages(sec).find(x => x.id === id);
-  if (!it) return;
-  it.title = (val || '').trim();
+function deleteInfoImage(section, id) {
+  if (!confirm('確定要刪除這張圖片嗎？')) return;
+  if (!appData[section] || !Array.isArray(appData[section].images)) return;
+  appData[section].images = appData[section].images.filter(i => i.id !== id);
   saveData();
-  renderFlightCard();
-  renderCarCard();
-  renderHotelCard();
-  showToast('已更新圖片說明');
-}
-
-function deleteInfoImage(sec, id) {
-  appData[sec].images = getInfoImages(sec).filter(x => x.id !== id);
-  saveData();
-  renderFlightCard();
-  renderCarCard();
-  renderHotelCard();
-  renderAdminInfoImages(sec);
+  if (section === 'flights') renderFlightCard();
+  else if (section === 'car') renderCarCard();
+  else if (section === 'hotel') renderHotelCard();
   showToast('已刪除圖片');
 }
 
@@ -2264,7 +2330,7 @@ function renderFlightCard() {
       <div class="text-sm">${escapeHtml(f.inbound.route)}｜${escapeHtml(f.inbound.time)} (${escapeHtml(f.inbound.dur)})</div>
       ${f.inbound.note ? `<div class="text-xs text-muted mt-2">📝 ${escapeHtml(f.inbound.note)}</div>` : ''}
     </div>
-    ${renderInfoImgStripHtml('flights')}
+    ${renderInfoImagesHtml('flights', '🎫 電子機票 / 登機證條碼（點擊 1:1 原尺寸顯示）', '尚未新增圖片，可上傳電子機票或條碼截圖。')}
   `;
 }
 
@@ -2276,7 +2342,7 @@ function renderCarCard() {
     <div class="text-sm mt-2">🚌 ${escapeHtml(c.shuttle)}</div>
     <div class="text-sm mt-2">🔖 預約編號：<strong>${escapeHtml(c.resNo || '尚未填寫')}</strong></div>
     ${c.note ? `<div class="tl-tip">${escapeHtml(c.note).replace(/\n/g, '<br>')}</div>` : ''}
-    ${renderInfoImgStripHtml('car')}
+    ${renderInfoImagesHtml('car', '🗺️ 租車接駁車位置圖 / 預約單（點擊可雙指縮放）', '尚未新增圖片，可上傳接駁車位置圖或租車單。')}
   `;
 }
 
@@ -2288,7 +2354,7 @@ function renderHotelCard() {
     <div class="mt-2" style="background:var(--lagoon-light); padding:10px; border-radius:10px; font-size:13px;">
       ${escapeHtml(h.breakfast).replace(/\n/g, '<br>')}
     </div>
-    ${renderInfoImgStripHtml('hotel')}
+    ${renderInfoImagesHtml('hotel', '🏨 訂房憑證 / 飯店地圖（點擊可雙指縮放）', '尚未新增圖片，可上傳訂房憑證或園區地圖。')}
   `;
 }
 
@@ -3433,11 +3499,106 @@ function applyHeroLightboxTransform(animate) {
   img.style.transform = `translate3d(${heroLbX}px, ${heroLbY}px, 0) scale(${heroLbScale})`;
 }
 
+let heroLbMode = 'hero';
+
+function setLightboxBarcode1to1() {
+  const lb = document.getElementById('hero-lightbox');
+  const lbImg = document.getElementById('hero-lightbox-img');
+  if (!lb || !lbImg) return;
+  lb.classList.add('barcode-mode');
+  const dpr = window.devicePixelRatio || 1;
+  const natW = lbImg.naturalWidth || 360;
+  // 1:1 實際裝置尺寸：若是高解析手機截圖則除以 dpr 以還原 1:1 實體條碼大小，且不縮放失真
+  const cssW = Math.round(natW / dpr);
+  lbImg.style.width = cssW + 'px';
+  lbImg.style.height = 'auto';
+  heroLbScale = 1;
+  heroLbX = 0;
+  heroLbY = 0;
+  applyHeroLightboxTransform(true);
+  const b1 = document.getElementById('lb-btn-1to1');
+  const bf = document.getElementById('lb-btn-fit');
+  if (b1) b1.classList.add('active');
+  if (bf) bf.classList.remove('active');
+}
+
+function resetLightboxFit() {
+  const lb = document.getElementById('hero-lightbox');
+  const lbImg = document.getElementById('hero-lightbox-img');
+  if (!lb || !lbImg) return;
+  if (heroLbMode === 'barcode') lb.classList.remove('barcode-mode');
+  lbImg.style.width = '';
+  lbImg.style.height = '';
+  heroLbScale = 1;
+  heroLbX = 0;
+  heroLbY = 0;
+  applyHeroLightboxTransform(true);
+  const b1 = document.getElementById('lb-btn-1to1');
+  const bf = document.getElementById('lb-btn-fit');
+  if (b1) b1.classList.remove('active');
+  if (bf) bf.classList.add('active');
+}
+
+function stepLightboxZoom(factor) {
+  const next = Math.max(0.5, Math.min(6, heroLbScale * factor));
+  heroLbScale = next;
+  applyHeroLightboxTransform(true);
+}
+
+function openInfoImgModal(section, id) {
+  const list = (appData[section] && appData[section].images) || [];
+  const item = list.find(i => i.id === id);
+  if (!item || !item.data) return;
+  const lb = document.getElementById('hero-lightbox');
+  const lbImg = document.getElementById('hero-lightbox-img');
+  const cap = document.getElementById('lb-caption');
+  const tb = document.getElementById('lb-toolbar');
+  const b1 = document.getElementById('lb-btn-1to1');
+  const bf = document.getElementById('lb-btn-fit');
+  if (!lb || !lbImg) return;
+
+  heroLbMode = (section === 'flights') ? 'barcode' : 'zoom';
+  lbImg.alt = item.label || '圖片檢視';
+  if (cap) {
+    cap.textContent = (heroLbMode === 'barcode' ? '🎫 1:1 條碼原尺寸｜' : '🔍 雙指可縮放｜') + (item.label || '');
+    cap.style.display = 'block';
+  }
+  if (tb) tb.style.display = 'flex';
+  if (b1) b1.style.display = (heroLbMode === 'barcode') ? 'inline-block' : 'none';
+
+  const onReady = () => {
+    if (heroLbMode === 'barcode') {
+      setLightboxBarcode1to1();
+    } else {
+      lb.classList.remove('barcode-mode');
+      lbImg.style.width = '';
+      lbImg.style.height = '';
+      heroLbScale = 1; heroLbX = 0; heroLbY = 0;
+      applyHeroLightboxTransform(false);
+      if (bf) bf.classList.add('active');
+    }
+  };
+  lbImg.onload = onReady;
+  lbImg.src = item.data;
+  if (lbImg.complete) onReady();
+
+  lb.classList.add('open');
+  lb.setAttribute('aria-hidden', 'false');
+}
+
 function openHeroImgModal() {
   const srcImg = document.getElementById('hero-art-img');
   const lb = document.getElementById('hero-lightbox');
   const lbImg = document.getElementById('hero-lightbox-img');
+  const cap = document.getElementById('lb-caption');
+  const tb = document.getElementById('lb-toolbar');
   if (!srcImg || !srcImg.src || !lb || !lbImg) return;
+  heroLbMode = 'hero';
+  lb.classList.remove('barcode-mode');
+  lbImg.style.width = '';
+  lbImg.style.height = '';
+  if (cap) cap.style.display = 'none';
+  if (tb) tb.style.display = 'none';
   lbImg.src = srcImg.src;
   lbImg.alt = srcImg.alt || '行程首圖';
   heroLbScale = 1;
@@ -3778,7 +3939,6 @@ function populateFlightForm() {
   document.getElementById('f-in-time').value = f.inbound.time;
   document.getElementById('f-in-dur').value = f.inbound.dur;
   document.getElementById('f-in-note').value = f.inbound.note || '';
-  renderAdminInfoImages('flights');
 }
 
 function saveFlightForm() {
@@ -3817,13 +3977,11 @@ function populateStayForms() {
   document.getElementById('h-room').value = h.room;
   document.getElementById('h-price').value = h.price;
   document.getElementById('h-breakfast').value = h.breakfast;
-  renderAdminInfoImages('car');
-  renderAdminInfoImages('hotel');
 }
 
 function saveCarForm() {
   appData.car = {
-    ...appData.car,
+    ...(appData.car || {}),
     company: document.getElementById('c-company').value.trim(),
     resNo: document.getElementById('c-resno').value.trim(),
     times: document.getElementById('c-times').value.trim(),
@@ -3837,7 +3995,7 @@ function saveCarForm() {
 
 function saveHotelForm() {
   appData.hotel = {
-    ...appData.hotel,
+    ...(appData.hotel || {}),
     name: document.getElementById('h-name').value.trim(),
     room: document.getElementById('h-room').value.trim(),
     price: document.getElementById('h-price').value.trim(),
