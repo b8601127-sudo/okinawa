@@ -1286,15 +1286,17 @@
     .ap-m text.ap-id{fill:#fff;font:700 4.3px system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none;}
     .ap-m line{stroke:#3E3A39;stroke-width:.35;}
     .ap-m circle.ap-dot{fill:#3E3A39;}
-    .ap-m.fav rect{fill:#E11D48;stroke:#F6D27A;stroke-width:.85;}
+    .ap-m.fav{filter:drop-shadow(0 0 1.6px rgba(17,17,17,.65));}
+    .ap-m.fav rect{fill:#FFE600;stroke:#111111;stroke-width:1.05;}
+    .ap-m.fav text.ap-id{fill:#111111;font-weight:900;}
     .ap-m.on rect{stroke:#3E3A39;stroke-width:.95;}
-    .ap-m.fav.on rect{fill:#BE123C;stroke:#3E3A39;stroke-width:1.05;}
+    .ap-m.fav.on rect{fill:#FFD000;stroke:#E11D48;stroke-width:1.25;}
     .ap-heart-badge{display:none;pointer-events:none;}
     .ap-m.fav .ap-heart-badge{display:block;}
     .ap-list-wrap{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
     .ap-shop-btn{border:2px solid var(--ink);border-left:5px solid #d96b00;background:var(--paper);color:var(--ink);border-radius:10px;padding:5px 9px;font-size:12.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:3px;}
     .ap-list-wrap.ap-i .ap-shop-btn{border-left-color:#0068ad;}
-    .ap-shop-btn.fav{background:#FFE4E6;border-color:#BE123C;border-left-color:#E11D48;color:#9F1239;}
+    .ap-shop-btn.fav{background:#FFE600;border-color:#111111;border-left-color:#E11D48;color:#111111;}
     .ap-modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;}
     .ap-fav-btn{width:40px;height:40px;border-radius:50%;border:2.5px solid var(--ink);background:var(--paper);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex-shrink:0;transition:transform .14s ease, background-color .15s ease, border-color .15s ease;}
     .ap-fav-btn:active{transform:scale(.88);}
@@ -1541,7 +1543,7 @@
         <div class="map-legend-bar">
           <span><i class="legend-dot" style="background:#d96b00;"></i>國內線</span>
           <span><i class="legend-dot" style="background:#0068ad;"></i>國際線</span>
-          <span><i class="legend-dot" style="background:#E11D48;border:1.5px solid #F6D27A;"></i>❤️ 喜愛店鋪</span>
+          <span><i class="legend-dot" style="background:#FFE600;border:2px solid #111111;"></i>❤️ 喜愛店鋪</span>
         </div>
       </div>
 
@@ -5044,7 +5046,7 @@ let AP_F = null, AP_C = null, AP_ICONS = [], apLoadingPromise = null, apIcTipTim
 const AP_DATA_URL = './airport_data.json';
 const AP_IDB_KEY = 'okinawa_airport_data_v8';
 const AP_FAV_KEY = 'okinawa_airport_favs_v1';
-let apFloor = 2, apTerm = 0, apK = 1, apX = 0, apY = 0;
+let apFloor = 2, apTerm = 0, apK = 1, apX = 0, apY = 0, apHasView = false;
 let apInited = false, apCurrentId = null, apFavOnly = false;
 let apFavs = {};
 
@@ -5137,6 +5139,18 @@ function apFit() {
   const f = apCur();
   if (!v || !f || !v.clientWidth) return;
   apK = Math.min(v.clientWidth / f.w, v.clientHeight / f.h);
+  apX = (v.clientWidth - f.w * apK) / 2;
+  apY = (v.clientHeight - f.h * apK) / 2;
+  apHasView = true;
+  apDraw();
+}
+
+function apCenterKeepZoom() {
+  const v = document.getElementById('ap-view');
+  const f = apCur();
+  if (!v || !f || !v.clientWidth) return;
+  const minFit = Math.min(v.clientWidth / f.w, v.clientHeight / f.h);
+  apK = Math.min(24, Math.max(minFit * 0.85, apK));
   apX = (v.clientWidth - f.w * apK) / 2;
   apY = (v.clientHeight - f.h * apK) / 2;
   apDraw();
@@ -5253,7 +5267,7 @@ function apShow(floor, term) {
     const line = Math.hypot(px - ax, py - ay) > 2.0
       ? `<line x1="${ax}" y1="${ay}" x2="${px}" y2="${py}"/><circle class="ap-dot" cx="${ax}" cy="${ay}" r=".9"/>`
       : '';
-    return `<g class="ap-m${isFav ? ' fav' : ''}" data-id="${id}">${line}<rect x="${px - 5.2}" y="${py - 3}" width="10.4" height="6" rx="1"/><text class="ap-id" x="${px}" y="${py}">${id}</text><g class="ap-heart-badge" transform="translate(${px + 4.8},${py - 2.8})"><circle r="2.2" fill="#F6D27A" stroke="#3E3A39" stroke-width=".35"/><text x="0" y=".15" font-size="2.8" fill="#E11D48" text-anchor="middle" dominant-baseline="central">♥</text></g></g>`;
+    return `<g class="ap-m${isFav ? ' fav' : ''}" data-id="${id}">${line}<rect x="${px - 5.2}" y="${py - 3}" width="10.4" height="6" rx="1"/><text class="ap-id" x="${px}" y="${py}">${id}</text><g class="ap-heart-badge" transform="translate(${px + 4.8},${py - 2.8})"><circle r="2.4" fill="#E11D48" stroke="#FFFFFF" stroke-width=".45"/><text x="0" y=".18" font-size="2.9" fill="#FFFFFF" text-anchor="middle" dominant-baseline="central">♥</text></g></g>`;
   }).join('');
 
   const icSvg = (f.ic || []).map(([idx, cx, cy, sz]) => {
@@ -5290,7 +5304,8 @@ function apShow(floor, term) {
   apLastK = -1;
   apUpdateFavCount();
   apRenderList();
-  apFit();
+  if (!apHasView) apFit();
+  else apCenterKeepZoom();
 }
 
 let apMoved = 0;
@@ -5336,7 +5351,8 @@ function apInit() {
   } else {
     apUpdateFavCount();
     if (!AP_F) apEnsureData().then(ok => { if (ok) apShow(apFloor, apTerm); });
-    else apFit();
+    else if (!apHasView) apFit();
+    else apDraw();
   }
 }
 
