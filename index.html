@@ -1015,6 +1015,11 @@
     .sv-thumb-btn{width:46px;height:46px;padding:0;border:2.5px solid var(--ink);border-radius:12px;overflow:hidden;background:var(--bg-sand);cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:transform .12s ease;}
     .sv-thumb-btn:active{transform:scale(.92);}
     .sv-thumb-btn img{width:100%;height:100%;object-fit:cover;display:block;}
+    .sv-shops{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;max-width:106px;flex-shrink:0;}
+    .sv-shop-tag{border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(62,58,57,.22);border-radius:5px;background:#d96b00;color:#fff;font-size:11px;font-weight:800;line-height:1.2;padding:2px 5px;cursor:pointer;white-space:nowrap;font-family:system-ui,-apple-system,sans-serif;transition:transform .12s ease;}
+    .sv-shop-tag:active{transform:scale(.92);}
+    .sv-shop-tag.intl{background:#0068ad;}
+    .sv-shop-tag.fav{background:#FFE600;color:#111111;border-color:#111111;box-shadow:none;}
     .sv-bubble-img{width:100%;max-height:56vh;object-fit:contain;border:3px solid var(--ink);border-radius:16px;background:#fff;display:block;margin:10px 0;}
     .sv-gallery-wrap{position:relative;margin:10px 0;touch-action:pan-y;user-select:none;}
     .sv-gallery-wrap .sv-bubble-img{margin:0;}
@@ -3474,6 +3479,14 @@ function renderSouvenirs() {
     el.innerHTML = list.map(item => {
       const checked = !!appData.souvenirs[item.id];
       if (checked) done++;
+      const shopsHtml = (Array.isArray(item.airportShops) && item.airportShops.length)
+        ? `<div class="sv-shops">${item.airportShops.map(sp => {
+            const isIntl = sp.term === 1;
+            const isFav = !!(apFavs && apFavs[sp.id]);
+            const cls = 'sv-shop-tag' + (isIntl ? ' intl' : '') + (isFav ? ' fav' : '');
+            return `<button type="button" class="${cls}" onclick="jumpToAirportShop('${escapeAttr(sp.id)}', ${isIntl ? 1 : 0})" title="${escapeAttr(sp.name || sp.id)}">${escapeHtml(sp.id)}</button>`;
+          }).join('')}</div>`
+        : '';
       const thumbBtn = item.image
         ? `<button type="button" class="sv-thumb-btn" onclick="openSouvenirModal('${escapeAttr(item.id)}')" title="點擊放大看圖"><img src="${escapeAttr(item.image)}" alt="${escapeAttr(item.name)}" loading="lazy"></button>`
         : '';
@@ -3485,6 +3498,7 @@ function renderSouvenirs() {
             ${item.note ? `<div class="text-xs text-muted">${escapeHtml(item.note)}</div>` : ''}
           </div>
         </label>
+        ${shopsHtml}
         ${thumbBtn}
       </div>`;
     }).join('');
@@ -5191,6 +5205,25 @@ function apToggleFavCurrent() {
   apUpdateFavCount();
   apSyncFavMarkers();
   apRenderList();
+  renderSouvenirs();
+}
+
+function jumpToAirportShop(shopId, termHint) {
+  const floorNum = parseInt(String(shopId).split('-')[0], 10) || 2;
+  const termNum = Number.isFinite(termHint) ? termHint : 0;
+  switchMapTab('airport');
+  switchTab('map');
+  apEnsureData().then(ok => {
+    if (!ok) return;
+    let targetTerm = termNum;
+    const flData = AP_F && AP_F[String(floorNum)];
+    if (flData) {
+      if (flData[0] && flData[0].m.some(m => m[0] === shopId)) targetTerm = 0;
+      else if (flData[1] && flData[1].m.some(m => m[0] === shopId)) targetTerm = 1;
+    }
+    apShow(floorNum, targetTerm);
+    apOpenShop(shopId, true);
+  });
 }
 
 function apSyncFavMarkers() {
